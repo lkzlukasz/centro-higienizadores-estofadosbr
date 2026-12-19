@@ -1,8 +1,8 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Check, Crown, GraduationCap, Minus, Sparkles } from "lucide-react";
+import { Check, CreditCard, Crown, GraduationCap, Lock, Minus, Sparkles } from "lucide-react";
 import { useSession } from "@/components/session-provider";
 import { BILLING_PERIODS, KIND_TITLES, SUB_STATUS, type Feature } from "@/components/plans/types";
 import { Button } from "@/components/ui/button";
@@ -16,11 +16,18 @@ import type { Plan, PlanFeature } from "@/lib/types";
 
 interface Sub { id: string; status: string; source: string; started_at: string; current_period_end: string | null; canceled_at: string | null; plans: { name: string } | null }
 interface PlanCourse { plan_id: string; courses: { title: string; status: string } | null }
-interface Payments { checkout_enabled?: boolean; contact_message?: string | null }
+interface Payments { provider?: string | null; checkout_enabled?: boolean; contact_message?: string | null }
 
 export default function PlansPage() {
+  return <Suspense><PlansView /></Suspense>;
+}
+
+function PlansView() {
   const { profile, isStaff } = useSession();
   const router = useRouter();
+  const search = useSearchParams();
+  const [stripeReady, setStripeReady] = useState(false);
+  const [redirecting, setRedirecting] = useState<string | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [features, setFeatures] = useState<Feature[]>([]);
   const [pf, setPf] = useState<PlanFeature[]>([]);
@@ -48,6 +55,26 @@ export default function PlansPage() {
     setPayments((pay.data?.value as Payments) ?? {}); setLoading(false);
   }, [profile.id]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { fetch("/api/assinatura/config").then((r) => r.json()).then((d) => setStripeReady(!!d.stripe)).catch(() => setStripeReady(false)); }, []);
+
+  // Volta da página de pagamento: a Stripe avisa o servidor em segundos; recarrega até o plano aparecer.
+  const result = search.get("pagamento");
+  useEffect(() => {
+    if (result !== "sucesso") return;
+    let n = 0;
+    const t = setInterval(() => { n++; load(); router.refresh(); if (n >= 6) clearInterval(t); }, 4000);
+    return () => clearInterval(t);
+  }, [result, load, router]);
+
+  async function goTo(endpoint: string, body: object, key: string) {
+    setRedirecting(key);
+    try {
+      const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.url) { setRedirecting(null); return toast.error(d.error ?? "Não foi possível continuar. Tente novamente."); }
+      window.location.href = d.url;
+    } catch { setRedirecting(null); toast.error("Sem conexão. Verifique a internet e tente novamente."); }
+  }
 
   const cell = useMemo(() => {
     const m = new Map<string, PlanFeature>();
@@ -66,16 +93,26 @@ export default function PlansPage() {
   }
 
   const current = plans.find((p) => p.id === profile.plan_id);
+  const online = stripeReady && payments.provider === "stripe" && !!payments.checkout_enabled;
+  const gatewaySub = subs.find((s) => s.source === "gateway" && ["active", "trialing", "past_due"].includes(s.status));
   const groups = (["module", "feature", "limit"] as const).map((k) => ({ kind: k, items: features.filter((f) => f.kind === k) })).filter((g) => g.items.length);
 
   return (
     <>
       <PageHeader title="Planos e assinaturas" description="Compare os planos e veja o que cada um libera na plataforma." />
+      {result === "sucesso" && <div className="mb-6"><Alert tone="green">Pagamento recebido! Seu plano é liberado automaticamente em alguns segundos. Se não aparecer, atualize a página.</Alert></div>}
+      {result === "cancelado" && <div className="mb-6"><Alert tone="amber">O pagamento não foi concluído. Nada foi cobrado; você pode tentar de novo quando quiser.</Alert></div>}
       {current && (
         <div className="card mb-6 flex flex-wrap items-center justify-between gap-3 p-5">
           <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-brand-100 text-brand-600"><Crown className="size-5" /></span>
             <div><p className="text-sm text-slate-500">Seu plano atual</p><p className="text-lg font-bold text-navy-900">{current.name}</p></div></div>
-          {isStaff && <Badge tone="blue">Equipe: acesso total, independente do plano</Badge>}
+          <div className="flex flex-wrap items-center gap-2">
+            {isStaff && <Badge tone="blue">Equipe: acesso total, independente do plano</Badge>}
+            {gatewaySub && <>
+              {gatewaySub.status === "past_due" && <Badge tone="red">Pagamento pendente: atualize o cartão</Badge>}
+              <Button variant="secondary" loading={redirecting === "portal"} onClick={() => goTo("/api/assinatura/portal", {}, "portal")}><CreditCard className="size-4" />Gerenciar assinatura</Button>
+            </>}
+          </div>
         </div>
       )}
 
@@ -102,7 +139,13 @@ export default function PlansPage() {
                   <div className="mt-6">
                     {isCurrent ? <Button variant="secondary" className="w-full" disabled>Plano atual</Button>
                       : p.is_free ? <p className="text-center text-xs text-slate-500">Plano disponível para todas as contas.</p>
-                      : <Button className="w-full" onClick={() => { setRequesting(p); setMessage(""); }}>Quero assinar</Button>}
+                      : online && p.price != null && p.billing_period && p.billing_period !== "one_time"
+                        ? <>
+                            <Button className="w-full" loading={redirecting === p.id} disabled={!!gatewaySub || !!redirecting}
+                              onClick={() => goTo("/api/assinatura/checkout", { planId: p.id }, p.id)}><CreditCard className="size-4" />Assinar agora</Button>
+                            <p className="mt-2 flex items-center justify-center gap-1 text-center text-xs text-slate-500"><Lock className="size-3" />Pagamento seguro pela Stripe · cancele quando quiser</p>
+                          </>
+                        : <Button className="w-full" onClick={() => { setRequesting(p); setMessage(""); }}>Quero assinar</Button>}
                   </div>
                 </article>
               );
