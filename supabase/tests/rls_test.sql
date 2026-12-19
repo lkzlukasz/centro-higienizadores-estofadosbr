@@ -97,6 +97,28 @@ do $$ begin perform save_quote(jsonb_build_object('id',(select id from quotes wh
   raise exception 'FALHOU: alterou orçamento convertido';
 exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - orçamento convertido não pode ser alterado'; end $$;
 reset role;
+
+-- ===== Escola: acesso por plano
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.check((select count(*) from lessons) = 4, 'gratuito lê só as 4 aulas de demonstração (boas-vindas + 1.1 a 1.3)');
+select pg_temp.check((select count(*) from course_outline((select id from courses limit 1))) = 88, 'gratuito vê a grade completa (88 aulas)');
+select pg_temp.check((select count(*) from course_outline((select id from courses limit 1)) where locked) = 84, '84 aulas aparecem bloqueadas no gratuito');
+insert into lesson_progress (user_id, lesson_id, course_id, completed_at) select auth.uid(), id, course_id, now() from lessons where title like 'Aula 1.1:%';
+select pg_temp.check((select count(*) from course_outline((select id from courses limit 1)) where completed) = 1, 'progresso registrado');
+select pg_temp.check((select count(*) from storage.objects) = 0, 'storage sem objetos visíveis');
+reset role;
+insert into storage.objects (bucket_id, name) select 'course-media', 'courses/' || id || '/apostila.pdf' from courses;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.check((select count(*) from storage.objects) = 0, 'gratuito não baixa a apostila completa');
+do $$ begin
+  insert into mentorship_requests (mentorship_id, user_id) values (gen_random_uuid(), auth.uid());
+  raise exception 'FALHOU: gratuito solicitou mentoria';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - gratuito não solicita mentoria'; end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.check((select count(*) from lessons) = 88, 'plano profissional lê todas as 88 aulas');
+select pg_temp.check((select count(*) from storage.objects) = 1, 'plano profissional baixa a apostila');
+reset role;
 set role anon;
 select pg_temp.check((select count(*) from public_reviews) = 0, 'avaliação pendente não é pública');
 reset role;
