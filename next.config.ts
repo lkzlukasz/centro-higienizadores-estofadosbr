@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const supabase = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
 const supabaseWs = supabase.replace(/^https:/, "wss:");
 const isDev = process.env.NODE_ENV !== "production";
 
