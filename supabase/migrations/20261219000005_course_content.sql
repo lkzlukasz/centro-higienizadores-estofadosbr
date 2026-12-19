@@ -553,8 +553,7 @@ Lucro líquido é o que sobra para a empresa depois de pagar todos os custos, in
 
 |Custo fixo mensal|Valor (R$)|
 |---|---|
-|DAS-MEI de prestação de serviços (R$ 86,05 em|86|
-|2026, arredondado)||
+|DAS-MEI de prestação de serviços (R$ 86,05 em 2026, arredondado)|86|
 |Telefone e internet|100|
 |Anúncios e divulgação recorrente|300|
 |Contador, seguro de responsabilidade civil e imprevistos|114|
@@ -1348,8 +1347,7 @@ Com R$ 8,33 por conversa: se 15% das conversas viram cliente, o CAC é R$ 55,53.
 |Público|Quem entra|Anúncio sugerido|
 |---|---|---|
 |Interação no Instagram|Quem visitou o perfil, curtiu, comentou, salvou ou enviou mensagem|Prova social e oferta com prazo|
-|Interação na Página do|Quem interagiu com a Página ou|Depoimento e vagas da|
-|Facebook|com anúncios|semana|
+|Interação na Página do Facebook|Quem interagiu com a Página ou com anúncios|Depoimento e vagas da semana|
 |Visualizações de vídeo|Quem assistiu a pelo menos metade do vídeo|Antes e depois e chamada para o WhatsApp|
 |Lista de clientes|Telefones ou e-mails de clientes antigos, enviados com base legal|Revisão semestral e indicação com crédito|
 |Público semelhante|Pessoas parecidas com os seus clientes, criadas a partir de uma lista|Anúncio principal em uma nova região|
@@ -1418,8 +1416,7 @@ O Módulo 7 mostra o limite do MEI e como contratar e organizar uma equipe.$c$, 
 |4 a 7|Gravar 3 vídeos e tirar 5 fotos reais; subir a campanha com R$ 30 por dia e 3 criativos|Campanha publicada e testada|
 |8 a 14|Responder todas as conversas; registrar clientes; não mexer na campanha|Primeiros dados e fechamentos|
 |15 a 21|Pausar o pior criativo; duplicar o melhor com uma variação; criar o remarketing com 10% do orçamento|Custo por conversa estável|
-|22 a|Calcular o CAC; decidir entre manter, escalar|Decisão com número|
-|30|20% ou testar outro público||$c$, 3, false, 13);
+|22 a 30|Calcular o CAC; decidir entre manter, escalar 20% ou testar outro público|Decisão com número|$c$, 3, false, 13);
   insert into public.lessons (course_id, module_id, title, summary, content_md, duration_minutes, is_free_preview, sort_order) values (v_course, v_mod, $c$Exercícios e autoavaliação do Módulo 5$c$, $c$- Crie a Página, o Instagram profissional e o portfólio empresarial. $c$, $c$- Crie a Página, o Instagram profissional e o portfólio empresarial. 
 
 - Crie a conta de anúncios e configure o pagamento e o limite de gasto. 

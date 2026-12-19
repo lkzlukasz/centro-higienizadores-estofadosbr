@@ -149,6 +149,14 @@ do $$ begin insert into auth.users (id, email) values (gen_random_uuid(), 'novo@
 exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - cadastro bloqueado quando desligado'; end $$;
 update app_settings set value = jsonb_set(value, '{signup_enabled}', 'true') where key = 'feature_flags';
 set role anon;
-select pg_temp.check((select count(*) from public_reviews) = 0, 'avaliação pendente não é pública');
+select pg_temp.check((select count(*) from public.list_public_reviews(10)) = 0, 'avaliação pendente não é pública');
+select pg_temp.check(has_function_privilege('public.list_public_reviews(int)', 'execute'), 'visitante lista avaliações aprovadas');
+select pg_temp.check(not has_function_privilege('public.recalc_quote(uuid)', 'execute'), 'visitante não chama função interna de orçamento');
+select pg_temp.check(not has_function_privilege('public.admin_platform_stats()', 'execute'), 'visitante não chama indicadores do admin');
+reset role;
+set role authenticated;
+select pg_temp.check(not has_function_privilege('public.assert_limit(text, bigint)', 'execute'), 'usuário não chama verificação interna de limite');
+select pg_temp.check(not has_function_privilege('public.handle_new_user()', 'execute'), 'usuário não chama função de gatilho');
+select pg_temp.check(has_function_privilege('public.save_quote(jsonb, jsonb)', 'execute'), 'usuário salva orçamento');
 reset role;
 select 'TODOS OS TESTES PASSARAM' as resultado;

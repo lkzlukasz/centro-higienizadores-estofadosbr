@@ -92,6 +92,10 @@ def repair_tables(md: str) -> str:
         if _is_row(l) and out:
             c = _cells(l); c0 = c[0]
             cont = (c0 == "" or re.match(r"^[a-zà-ú(]", c0)) and c0 != "pH"
+            if not cont and _is_row(out[-1]):
+                # célula anterior terminou "pendurada": preposição/conjunção ou parêntese aberto
+                cont = any(re.search(r"(?:^|\s)(?:do|da|de|dos|das|em|a|e|ou|com|para)$", x) or x.count("(") > x.count(")")
+                           for x in _cells(out[-1]))
             prev_i = len(out) - 1
             if cont and out[prev_i].startswith("|---") and prev_i >= 1 and _is_row(out[prev_i - 1]):
                 prev_i -= 1  # continuação do cabeçalho

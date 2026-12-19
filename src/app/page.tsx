@@ -32,7 +32,7 @@ async function getPublicData() {
   if (!isSupabaseConfigured) return { reviews: [] as Review[] };
   try {
     const supabase = await createClient();
-    const { data } = await supabase.from("public_reviews").select("*").order("is_featured", { ascending: false }).order("created_at", { ascending: false }).limit(6);
+    const { data } = await supabase.rpc("list_public_reviews", { p_limit: 6 });
     return { reviews: (data ?? []) as Review[] };
   } catch {
     return { reviews: [] as Review[] };
