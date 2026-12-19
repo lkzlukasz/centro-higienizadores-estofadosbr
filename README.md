@@ -34,3 +34,16 @@ PGHOST=/tmp PGPORT=54329 PGUSER=postgres ./supabase/tests/run.sh
 - Papéis: `admin`, `support`, `user`. Limites de plano verificados no banco (`assert_limit`).
 - Cálculos de orçamento e saldo feitos no banco (fonte única da verdade).
 - Nenhuma chave secreta no frontend.
+
+## Planos e pagamentos
+- Planos, preços, benefícios, recursos, limites e cursos liberados são editados em **Admin → Planos e limites**, sem mexer no código. Sem preço preenchido, o plano aparece como "Valor sob consulta".
+- **Ainda não há gateway de pagamento configurado.** O botão "Quero assinar" abre um chamado de categoria *Assinaturas e pagamentos* (`request_plan_upgrade`). A equipe combina o pagamento e ativa o plano em **Admin → Usuários → Alterar plano**, o que registra uma assinatura manual.
+- Estrutura já pronta para um gateway (Mercado Pago, Stripe, Asaas…):
+  - `subscriptions.source = 'gateway'`, `provider`, `provider_customer_id`, `provider_subscription_id`, `current_period_end`;
+  - o gatilho `subscriptions_sync` libera o plano quando a assinatura fica `active`/`trialing` e devolve o usuário ao plano padrão quando fica `canceled`/`expired`;
+  - `app_settings.payments` (`provider`, `checkout_enabled`, `contact_message`).
+- Para integrar: criar o checkout no provedor escolhido e um endpoint de webhook no servidor (rota `app/api/...` ou Edge Function) que valide a assinatura do provedor e grave em `subscriptions` usando a chave `service_role`, **somente no servidor**.
+
+## Suporte e avaliações
+- Chamados com número, histórico, anexos (bucket privado `ticket-attachments`, pasta `<usuário>/<chamado>/`) e status automáticos: resposta da equipe → *Aguardando resposta*; nova mensagem do aluno → *Aberto*.
+- Avaliações entram como *Em análise* e só aparecem depois de aprovadas em **Admin → Avaliações**. O público lê pela função `list_public_reviews`, que não expõe dados internos.
