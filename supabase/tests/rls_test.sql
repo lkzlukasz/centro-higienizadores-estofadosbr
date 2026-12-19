@@ -83,6 +83,20 @@ select pg_temp.check(true, 'plano pago sem limite de orçamentos');
 insert into reviews (rating, body, display_name, consent) values (5,'Plataforma excelente para meu negócio','B',true);
 select pg_temp.check((select status from reviews) = 'pending' and (select plan_name from reviews)='Profissional', 'avaliação entra pendente com plano');
 reset role;
+
+-- ===== save_quote (atômico)
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.check(
+  (select total from quotes where id = save_quote('{"client_name":"Ana","discount_type":"value","discount_value":"0","travel_fee":"30"}',
+    '[{"type_key":"poltrona","description":"Poltrona","pricing_mode":"unit","quantity":"2","unit_price":"80","cushions":"0","cushion_price":"0"}]')) = 190,
+  'save_quote cria orçamento com itens e total');
+do $$ begin perform save_quote('{"client_name":"Vazio"}', '[]'); raise exception 'FALHOU: aceitou orçamento vazio';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - orçamento sem itens é recusado'; end $$;
+do $$ begin perform save_quote(jsonb_build_object('id',(select id from quotes where client_name='Maria'),'client_name','X'),
+  '[{"type_key":"poltrona","description":"P","pricing_mode":"unit","quantity":"1","unit_price":"1"}]');
+  raise exception 'FALHOU: alterou orçamento convertido';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - orçamento convertido não pode ser alterado'; end $$;
+reset role;
 set role anon;
 select pg_temp.check((select count(*) from public_reviews) = 0, 'avaliação pendente não é pública');
 reset role;
