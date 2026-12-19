@@ -14,5 +14,7 @@ export function useSession() {
   const isStaff = s.profile.role === "admin" || s.profile.role === "support";
   const has = (key: string) => isStaff || s.features[key]?.enabled === true;
   const limit = (key: string) => (isStaff ? null : s.features[key]?.limit ?? null);
-  return { ...s, isStaff, isAdmin: s.profile.role === "admin", has, limit };
+  /** Funcionalidade ligada pelo administrador (padrão: ligada). */
+  const flag = (key: string) => s.flags?.[key] !== false;
+  return { ...s, isStaff, isAdmin: s.profile.role === "admin", has, limit, flag };
 }

@@ -119,6 +119,35 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 select pg_temp.check((select count(*) from lessons) = 88, 'plano profissional lê todas as 88 aulas');
 select pg_temp.check((select count(*) from storage.objects) = 1, 'plano profissional baixa a apostila');
 reset role;
+
+-- ===== Produtos e gestão de planos
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.check((select count(*) from products) = 2, 'vitrine mostra os produtos ativos');
+do $$ begin update products set name = 'x'; if (select count(*) from products where name='x') > 0 then raise exception 'FALHOU: usuário editou produto'; end if; raise notice 'ok - usuário não edita produtos'; end $$;
+select register_product_click((select id from products order by sort_order limit 1));
+do $$ begin perform admin_set_user_plan(auth.uid(), (select id from plans where slug='profissional'));
+  raise exception 'FALHOU: usuário mudou o próprio plano';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - usuário não muda o próprio plano'; end $$;
+reset role;
+select pg_temp.check((select sum(click_count) from products) = 1, 'clique no produto contabilizado');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select admin_set_user_plan('00000000-0000-0000-0000-00000000000c', (select id from plans where slug='profissional'), 'teste');
+select pg_temp.check((select plan_id from profiles where id='00000000-0000-0000-0000-00000000000c') = (select id from plans where slug='profissional'), 'admin libera plano pago');
+select admin_set_user_plan('00000000-0000-0000-0000-00000000000c', (select id from plans where slug='gratuito'));
+select pg_temp.check((select plan_id from profiles where id='00000000-0000-0000-0000-00000000000c') = (select id from plans where slug='gratuito')
+  and not exists (select 1 from subscriptions where user_id='00000000-0000-0000-0000-00000000000c' and status='active'), 'admin volta usuário ao gratuito');
+do $$ begin update profiles set role = 'user' where id = auth.uid();
+  raise exception 'FALHOU: último admin rebaixado';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - plataforma mantém ao menos um admin'; end $$;
+select reorder_products(array(select id from products order by sort_order desc));
+select pg_temp.check((select name from products order by sort_order limit 1) like 'Extratora%', 'admin reordena anúncios');
+reset role;
+-- ===== Cadastro desligado
+update app_settings set value = jsonb_set(value, '{signup_enabled}', 'false') where key = 'feature_flags';
+do $$ begin insert into auth.users (id, email) values (gen_random_uuid(), 'novo@teste.local');
+  raise exception 'FALHOU: cadastro com flag desligada';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - cadastro bloqueado quando desligado'; end $$;
+update app_settings set value = jsonb_set(value, '{signup_enabled}', 'true') where key = 'feature_flags';
 set role anon;
 select pg_temp.check((select count(*) from public_reviews) = 0, 'avaliação pendente não é pública');
 reset role;

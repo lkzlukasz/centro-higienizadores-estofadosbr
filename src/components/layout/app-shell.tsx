@@ -47,8 +47,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
 function SidebarNav() {
   const pathname = usePathname();
-  const { has, isStaff } = useSession();
-  const items: NavItem[] = isStaff ? [...NAV, ADMIN_NAV] : NAV;
+  const { has, isStaff, flag } = useSession();
+  const items: NavItem[] = (isStaff ? [...NAV, ADMIN_NAV] : NAV).filter((i) => !i.flag || flag(i.flag) || isStaff);
   return (
     <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
       {items.map((item) => {

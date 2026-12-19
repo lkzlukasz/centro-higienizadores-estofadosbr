@@ -13,6 +13,7 @@ export function friendlyError(err: unknown): string {
   if (limit) {
     return `Você atingiu o limite do seu plano (${limit[2]} ${LIMIT_LABELS[limit[1]] ?? limit[1]}). Conheça o plano pago para continuar.`;
   }
+  if (msg.includes("SIGNUP_DISABLED") || msg.includes("Database error saving new user")) return "Os novos cadastros estão temporariamente fechados. Tente novamente mais tarde.";
   if (msg.includes("Invalid login credentials")) return "E-mail ou senha incorretos.";
   if (msg.includes("Email not confirmed")) return "Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.";
   if (msg.includes("User already registered")) return "Este e-mail já está cadastrado.";

@@ -49,4 +49,6 @@ export interface Session {
   profile: Profile;
   plan: Plan | null;
   features: Record<string, { enabled: boolean; limit: number | null }>;
+  /** Funcionalidades ligadas/desligadas pelo administrador (app_settings.feature_flags). */
+  flags: Record<string, boolean>;
 }

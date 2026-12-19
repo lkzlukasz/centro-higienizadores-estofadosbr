@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/misc";
@@ -22,6 +22,12 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [closed, setClosed] = useState(false);
+
+  useEffect(() => {
+    createClient().from("app_settings").select("value").eq("key", "feature_flags").maybeSingle()
+      .then(({ data }) => setClosed((data?.value as { signup_enabled?: boolean } | undefined)?.signup_enabled === false));
+  }, []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -48,6 +54,16 @@ export default function SignupPage() {
         <h1 className="text-3xl font-extrabold text-navy-900">Confirme seu e-mail</h1>
         <p className="mt-3 text-slate-600">Enviamos um link de confirmação para <b>{form.email}</b>. Clique nele para ativar sua conta.</p>
         <Link href="/login"><Button variant="secondary" className="mt-6">Voltar para o login</Button></Link>
+      </div>
+    );
+  }
+
+  if (closed) {
+    return (
+      <div>
+        <h1 className="text-3xl font-extrabold text-navy-900">Cadastros fechados</h1>
+        <p className="mt-3 text-slate-600">No momento não estamos aceitando novos cadastros. Volte em breve.</p>
+        <Link href="/login"><Button variant="secondary" className="mt-6">Já tenho conta</Button></Link>
       </div>
     );
   }

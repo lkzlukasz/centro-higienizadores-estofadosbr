@@ -14,9 +14,10 @@ export const getSession = cache(async (): Promise<Session | null> => {
   if (!profile) return null;
 
   const planId = profile.plan_id;
-  const [{ data: plan }, { data: feats }] = await Promise.all([
+  const [{ data: plan }, { data: feats }, { data: flagRow }] = await Promise.all([
     planId ? supabase.from("plans").select("*").eq("id", planId).single<Plan>() : Promise.resolve({ data: null }),
     planId ? supabase.from("plan_features").select("*").eq("plan_id", planId) : Promise.resolve({ data: [] }),
+    supabase.from("app_settings").select("value").eq("key", "feature_flags").maybeSingle<{ value: Record<string, boolean> }>(),
   ]);
 
   const staff = profile.role === "admin" || profile.role === "support";
@@ -24,7 +25,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
   for (const f of (feats ?? []) as PlanFeature[]) {
     features[f.feature_key] = staff ? { enabled: true, limit: null } : { enabled: f.enabled, limit: f.enabled ? f.limit_value : 0 };
   }
-  return { profile, plan: plan ?? null, features };
+  return { profile, plan: plan ?? null, features, flags: flagRow?.value ?? {} };
 });
 
 export async function requireSession() {
