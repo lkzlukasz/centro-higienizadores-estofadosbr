@@ -20,6 +20,10 @@ const eslintConfig = [
       "next-env.d.ts",
     ],
   },
+  {
+    // fotos de perfil e imagens enviadas pelo admin vêm do Supabase Storage (URLs dinâmicas)
+    rules: { "@next/next/no-img-element": "off" },
+  },
 ];
 
 export default eslintConfig;

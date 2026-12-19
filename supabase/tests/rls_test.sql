@@ -1,0 +1,89 @@
+-- Testes de RLS e regras de negócio. Executar após as migrações (ver README).
+\set ON_ERROR_STOP 1
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('00000000-0000-0000-0000-00000000000a','admin@teste.local','{"full_name":"Admin"}'),
+ ('00000000-0000-0000-0000-00000000000b','b@teste.local','{"full_name":"Usuário B"}'),
+ ('00000000-0000-0000-0000-00000000000c','c@teste.local','{"full_name":"Usuário C"}');
+update public.profiles set role='admin' where email='admin@teste.local';
+
+create or replace function pg_temp.as_user(p uuid) returns void language plpgsql as $$
+begin perform set_config('request.jwt.claim.sub', p::text, false); execute 'set role authenticated'; end $$;
+create or replace function pg_temp.check(cond boolean, msg text) returns void language plpgsql as $$
+begin if not cond then raise exception 'FALHOU: %', msg; end if; raise notice 'ok - %', msg; end $$;
+
+-- ===== Usuário B
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.check((select plan_id from profiles where id=auth.uid()) = (select id from plans where slug='gratuito'), 'novo usuário recebe plano gratuito');
+do $$ begin
+  update profiles set role='admin' where id=auth.uid();
+  raise exception 'FALHOU: usuário alterou o próprio papel';
+exception when insufficient_privilege then raise notice 'ok - usuário não altera o próprio papel'; end $$;
+select pg_temp.check(init_user_pricing() > 0, 'tabela de preços copiada para o usuário');
+insert into clients (name, phone) values ('Maria', '11999990000');
+insert into quotes (client_name, discount_type, discount_value, travel_fee) values ('Maria','percent',10,20);
+insert into quote_items (quote_id, type_key, description, pricing_mode, quantity, unit_price, cushions, cushion_price)
+  select id,'sofa','Sofá 3 lugares','unit',1,190,2,10 from quotes where client_name='Maria';
+insert into quote_items (quote_id, type_key, description, pricing_mode, quantity, unit_price, width_m, length_m)
+  select id,'carpete','Carpete sala','m2',1,10,4,5 from quotes where client_name='Maria';
+-- subtotal = (190+20) + 200 = 410 ; desconto 10% = 41 ; total = 410-41+20 = 389
+select pg_temp.check((select subtotal=410 and discount_amount=41 and total=389 from quotes where client_name='Maria'), 'cálculo automático do orçamento');
+update quotes set discount_type='value', discount_value=50 where client_name='Maria';
+select pg_temp.check((select total from quotes where client_name='Maria') = 380, 'recalcula ao mudar desconto');
+do $$ begin perform convert_quote_to_service((select id from quotes where client_name='Maria'));
+  raise exception 'FALHOU: converteu orçamento não aprovado';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - bloqueia conversão de orçamento não aprovado'; end $$;
+update quotes set status='approved' where client_name='Maria';
+select convert_quote_to_service((select id from quotes where client_name='Maria'));
+select pg_temp.check((select count(*) from services) = 1 and (select amount from services) = 380, 'orçamento aprovado vira serviço');
+select pg_temp.check(convert_quote_to_service((select id from quotes where client_name='Maria')) = (select id from services), 'conversão idempotente');
+update services set status='completed', payment_method='pix';
+select register_service_income((select id from services));
+select register_service_income((select id from services));
+select pg_temp.check((select count(*) from financial_entries) = 1, 'receita do serviço não é duplicada');
+insert into financial_entries (kind, category, description, amount) values ('expense','combustivel','Gasolina',80);
+do $$ begin insert into financial_entries (kind, category, description, amount) values ('expense','servico','errado',10);
+  raise exception 'FALHOU: categoria incoerente aceita';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - valida categoria x tipo'; end $$;
+select pg_temp.check((dashboard_summary(current_date - 30, current_date)->>'balance_all')::numeric = 300, 'saldo = entradas - saídas');
+select pg_temp.check((select count(*) from finance_monthly_series(12)) = 12, 'série mensal com 12 meses');
+-- limite do plano gratuito: 10 orçamentos/mês (já existe 1)
+do $$ begin for i in 2..10 loop insert into quotes (client_name) values ('Cliente '||i); end loop; end $$;
+do $$ begin insert into quotes (client_name) values ('Cliente 11');
+  raise exception 'FALHOU: passou do limite';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - limite mensal de orçamentos: %', sqlerrm; end $$;
+do $$ begin insert into reviews (rating, body, display_name, consent) values (5,'Plataforma excelente para meu negócio','B',true);
+  raise exception 'FALHOU: plano gratuito enviou avaliação';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - gratuito não envia avaliação'; end $$;
+insert into tickets (subject, category) values ('Dúvida','cursos');
+insert into ticket_messages (ticket_id, body) select id, 'Olá, tenho uma dúvida' from tickets;
+reset role;
+
+-- ===== Usuário C não vê nada de B
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.check((select count(*) from clients)=0 and (select count(*) from quotes)=0 and (select count(*) from services)=0
+  and (select count(*) from financial_entries)=0 and (select count(*) from tickets)=0 and (select count(*) from profiles)=1, 'isolamento total entre usuários');
+update financial_entries set amount = 1;  -- não afeta linhas de B
+do $$ begin perform admin_platform_stats(); raise exception 'FALHOU: usuário viu estatísticas';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - estatísticas restritas à equipe'; end $$;
+reset role;
+select pg_temp.check((select amount from financial_entries where kind='income') = 380, 'C não alterou dados de B');
+
+-- ===== Admin
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+insert into ticket_messages (ticket_id, body) select id, 'Resposta da equipe' from tickets;
+select pg_temp.check((select status from tickets) = 'waiting_reply', 'resposta da equipe muda status do ticket');
+insert into subscriptions (user_id, plan_id) values ('00000000-0000-0000-0000-00000000000b', (select id from plans where slug='profissional'));
+select pg_temp.check((admin_platform_stats()->>'users_total')::int = 3, 'admin vê indicadores');
+reset role;
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.check((select plan_id from profiles where id=auth.uid()) = (select id from plans where slug='profissional'), 'assinatura ativa muda o plano');
+insert into quotes (client_name) values ('Cliente 11');
+select pg_temp.check(true, 'plano pago sem limite de orçamentos');
+insert into reviews (rating, body, display_name, consent) values (5,'Plataforma excelente para meu negócio','B',true);
+select pg_temp.check((select status from reviews) = 'pending' and (select plan_name from reviews)='Profissional', 'avaliação entra pendente com plano');
+reset role;
+set role anon;
+select pg_temp.check((select count(*) from public_reviews) = 0, 'avaliação pendente não é pública');
+reset role;
+select 'TODOS OS TESTES PASSARAM' as resultado;
