@@ -14,6 +14,9 @@ Plataforma SaaS: escola digital, gestão do negócio (orçamentos, serviços, fi
    update public.profiles set role = 'admin' where email = 'seu@email.com';
    ```
 
+## Publicação
+Veja o passo a passo completo em [DEPLOY.md](DEPLOY.md) (hospedagem, variáveis, Auth, SMTP, backups, vídeos).
+
 ## Supabase Auth
 Em Authentication > URL Configuration, defina o **Site URL** e adicione `https://SEU-DOMINIO/auth/callback` em Redirect URLs.
 
