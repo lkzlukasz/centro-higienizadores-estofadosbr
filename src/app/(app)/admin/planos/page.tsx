@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Crown, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { BILLING_LABELS, KIND_TITLES, SUB_STATUS, type Feature } from "@/components/plans/types";
 import { Button } from "@/components/ui/button";
-import { Alert, Badge, EmptyState } from "@/components/ui/misc";
+import { Alert, Badge, EmptyState, PageHeader } from "@/components/ui/misc";
 import { ConfirmDialog, Modal } from "@/components/ui/modal";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/errors";
@@ -38,6 +38,7 @@ export default function AdminPlansPage() {
 
   return (
     <>
+      <PageHeader title="Planos e limites" description="Planos, preços, recursos liberados, limites de uso e assinaturas." />
       <div className="mb-5 flex flex-wrap gap-2" role="tablist">
         {TABS.map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}

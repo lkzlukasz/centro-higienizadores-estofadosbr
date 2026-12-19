@@ -210,4 +210,26 @@ do $$ begin perform admin_set_default_plan((select id from plans where slug='pro
   raise exception 'FALHOU: usuário trocou o plano padrão';
 exception when insufficient_privilege then raise notice 'ok - usuário não troca o plano padrão'; end $$;
 reset role;
+
+-- ===== Etapa 6: excluir conta da equipe preserva o histórico dos outros
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000e1', 'equipe-temp@teste.invalid');
+update profiles set role = 'support' where id = '00000000-0000-0000-0000-0000000000e1';
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+insert into ticket_messages (ticket_id, body) select id, 'Resposta de quem vai sair' from tickets where subject='Erro no PDF';
+update reviews set status = 'rejected', rejection_reason = 'teste' where id = (select id from reviews limit 1);
+reset role;
+update subscriptions set created_by = '00000000-0000-0000-0000-0000000000e1' where id = (select id from subscriptions limit 1);
+select set_config('request.jwt.claim.sub', '', false);
+delete from auth.users where id = '00000000-0000-0000-0000-0000000000e1';
+select pg_temp.check(not exists (select 1 from profiles where id = '00000000-0000-0000-0000-0000000000e1'), 'conta da equipe pode ser excluída');
+select pg_temp.check(exists (select 1 from ticket_messages where body = 'Resposta de quem vai sair' and author_id is null and is_staff), 'resposta da equipe continua no chamado do aluno');
+select pg_temp.check(exists (select 1 from reviews where rejection_reason = 'teste' and reviewed_by is null), 'avaliação moderada continua, sem o moderador');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+do $$ begin update reviews set reviewed_by = null where reviewed_by is not null;
+  if found then raise exception 'FALHOU: usuário alterou avaliação'; end if;
+  raise notice 'ok - usuário continua sem alterar avaliações';
+exception when insufficient_privilege then raise notice 'ok - usuário continua sem alterar avaliações'; end $$;
+reset role;
 select 'TODOS OS TESTES PASSARAM' as resultado;

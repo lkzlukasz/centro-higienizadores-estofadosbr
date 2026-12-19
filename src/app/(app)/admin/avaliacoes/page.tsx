@@ -5,7 +5,7 @@ import { Check, MessageSquareQuote, Sparkles, Trash2, X } from "lucide-react";
 import { useSession } from "@/components/session-provider";
 import { Stars } from "@/components/reviews/review-card";
 import { Button } from "@/components/ui/button";
-import { Badge, EmptyState } from "@/components/ui/misc";
+import { Badge, EmptyState, PageHeader } from "@/components/ui/misc";
 import { ConfirmDialog, Modal } from "@/components/ui/modal";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/errors";
@@ -63,6 +63,7 @@ export default function AdminReviewsPage() {
 
   return (
     <>
+      <PageHeader title="Avaliações" description="Aprove, recuse e destaque os depoimentos enviados pelos usuários." />
       <div className="mb-4 flex flex-wrap gap-2" role="tablist">
         {TABS.map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}

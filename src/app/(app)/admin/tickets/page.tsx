@@ -6,7 +6,7 @@ import { ArrowLeft, LifeBuoy, Search } from "lucide-react";
 import { useSession } from "@/components/session-provider";
 import { TicketThread } from "@/components/support/ticket-thread";
 import { PRIORITY_TONE, TICKET_CATEGORIES, TICKET_PRIORITIES, TICKET_STATUS, ticketNumber, type Ticket } from "@/components/support/types";
-import { Badge, EmptyState } from "@/components/ui/misc";
+import { Badge, EmptyState, PageHeader } from "@/components/ui/misc";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/errors";
 import { dateBR, dateTimeBR } from "@/lib/format";
@@ -72,6 +72,8 @@ function AdminTickets() {
   }
 
   return (
+    <>
+    <PageHeader title="Chamados de suporte" description="Responda e acompanhe os chamados dos usuários." />
     <div className="grid gap-5 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
       <section className={cn("card overflow-hidden", selected && "hidden xl:block")}>
         <div className="space-y-2 border-b border-slate-100 p-3">
@@ -144,5 +146,6 @@ function AdminTickets() {
         )}
       </section>
     </div>
+    </>
   );
 }
