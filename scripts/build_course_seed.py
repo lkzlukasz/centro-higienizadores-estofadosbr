@@ -78,6 +78,57 @@ for m in modules:
                 "Exemplo de secagem forçada (passo 14)",
                 "![Secagem forçada com sopradores](/images/processo-sofa.jpg)\n\nExemplo de secagem forçada (passo 14)", 1)
 
+def _cells(row: str) -> list[str]:
+    r = row.strip()
+    return [c.strip() for c in r[1:-1].split("|")]
+
+def _is_row(l: str) -> bool:
+    return l.startswith("|") and not l.startswith("|---")
+
+def repair_tables(md: str) -> str:
+    """Junta linhas de tabela quebradas na conversão do PDF (continuação de célula em nova linha)."""
+    out: list[str] = []
+    for l in md.split("\n"):
+        if _is_row(l) and out:
+            c = _cells(l); c0 = c[0]
+            cont = (c0 == "" or re.match(r"^[a-zà-ú(]", c0)) and c0 != "pH"
+            prev_i = len(out) - 1
+            if cont and out[prev_i].startswith("|---") and prev_i >= 1 and _is_row(out[prev_i - 1]):
+                prev_i -= 1  # continuação do cabeçalho
+            if cont and _is_row(out[prev_i]):
+                p = _cells(out[prev_i])
+                if len(p) == len(c):
+                    out[prev_i] = "|" + "|".join((a + " " + b).strip() for a, b in zip(p, c)) + "|"
+                    continue
+        out.append(l)
+    # tabelas consecutivas com o mesmo cabeçalho viram uma só
+    text = "\n".join(out)
+    text = re.sub(r"(\n(\|[^\n]+\|)\n\|[-|]+\|\n(?:\|[^\n]+\|\n?)+)\n+\2\n\|[-|]+\|\n", r"\1", text)
+    return text
+
+AULA_1_4 = """Cinco grupos de equipamento formam a base do trabalho. A compra, os modelos e os preços ficam no Módulo 2; aqui você aprende a função de cada um.
+
+|Equipamento|Função|Dica de uso|
+|---|---|---|
+|Extratora (injeção e sucção)|Injeta solução e aspira a água suja|Principal ferramenta; escolha pela potência de sucção e pela capacidade do tanque|
+|Aspirador de pó (de preferência com filtro HEPA)|Remove sujeira seca antes de molhar|Aspirar bem reduz a lama de sujeira na extração|
+|Pulverizador (borrifador)|Aplica pré-tratamento e solução limpadora de forma uniforme|Mantenha um por produto, identificado|
+|Escovas macia, média e rotativa|Agitação mecânica para soltar a sujeira|Escovas ásperas só em carpetes e tecidos resistentes|
+|Panos de microfibra, lona, calços e EPIs|Acabamento, proteção do piso e segurança|Leve sempre panos extras e uma lona maior que o sofá|"""
+
+AULA_1_5_ROWS = """|Detergente neutro (pH próximo de 7)|Limpeza geral leve|Tecidos delicados, couro sintético, acabamento|Pouco poder contra gordura pesada|
+|Detergente alcalino desengordurante|Remove gordura e sujeira pesada|Sintéticos resistentes, carpetes, bancos de carro|Pode desbotar, endurecer fibras; exige enxágue|
+"""
+
+for m in modules:
+    for l in m["lessons"]:
+        if l["title"].startswith("Aula 1.4:"):
+            l["content"] = AULA_1_4  # a tabela original foi embaralhada na conversão (mesma página da Aula 1.5)
+        elif l["title"].startswith("Aula 1.5:"):
+            l["content"] = l["content"].replace("|Produto|Função|Onde usar|Cuidado|\n|---|---|---|---|\n",
+                                                "|Produto|Função|Onde usar|Cuidado|\n|---|---|---|---|\n" + AULA_1_5_ROWS, 1)
+        l["content"] = repair_tables(l["content"])
+
 def minutes(md: str) -> int:
     return max(3, round(len(re.findall(r"\w+", md)) / 120))
 

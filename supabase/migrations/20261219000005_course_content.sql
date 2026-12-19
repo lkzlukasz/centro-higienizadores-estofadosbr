@@ -94,15 +94,13 @@ Além dos módulos, a apostila traz no final os **Materiais de apoio** : checkli
 
 |Material|Como reconhecer|Risco principal|Cuidado-chave|
 |---|---|---|---|
-|Poliéster liso, sarja e tecidos|Trama regular, sem pelo, toque seco|Manchas de gordura e auréolas|Tolera água e detergentes|
-|sintéticos planos|||neutros ou alcalinos fracos; teste de cor mesmo assim|
+|Poliéster liso, sarja e tecidos sintéticos planos|Trama regular, sem pelo, toque seco|Manchas de gordura e auréolas|Tolera água e detergentes neutros ou alcalinos fracos; teste de cor mesmo assim|
 |Suede (camurça sintética)|Pelo curto e macio, muda de tom ao passar a mão|Marcas de esfregação e pelo deitado|Pouca água, escovar no sentido do pelo, sem atrito forte|
 |Veludo|Pelo denso e brilho que muda com a luz|Marcas de pressão e desbotamento|Extração suave, sem esfregar; secar com pelo ajeitado|
 |Chenille|Fios grossos e felpudos em relevo|Fios que puxam e soltam, sujeira entre os fios|Escova macia, extração lenta|
 |Jacquard|Desenho tecido, trama complexa|Cores que migram|Teste de cor obrigatório|
 |Microfibra|Fio muito fino, toque aveludado|Auréolas e manchas de água|Pouca água; usar água destilada no enxágue final ajuda a evitar auréolas|
-|Linho, algodão e|Trama irregular,|Encolhimento,|Água fria ou morna,|
-|fibras naturais|fibras absorventes|desbotamento, amarelamento|pouco volume, secagem rápida; avise o cliente do risco|
+|Linho, algodão e fibras naturais|Trama irregular, fibras absorventes|Encolhimento, desbotamento, amarelamento|Água fria ou morna, pouco volume, secagem rápida; avise o cliente do risco|
 |Bouclé e texturizados|Fio em laço ou nó|Laços que soltam ou puxam|Escova macia, sem agitação forte|
 |Couro legítimo|Poros irregulares, cheiro característico, toque quente|Ressecamento e manchas de tintura|Produto próprio para couro, pano úmido, hidratação ao final; nada de extração com muita água|
 |Couro sintético (courino, PU, PVC)|Superfície uniforme, sem poros naturais|Descascamento, ressecamento por solvente|Detergente neutro diluído e pano; sem solventes|
@@ -133,29 +131,27 @@ Além dos módulos, a apostila traz no final os **Materiais de apoio** : checkli
 Muitos estofados brasileiros não têm etiqueta. Nesse caso, a decisão vem dos passos 2 a 5. Na dúvida, escolha o método mais suave e comunique o risco ao cliente antes de começar. 
 
 **Exercício 1.3: ficha de tecidos.** Monte uma tabela com 5 tecidos de casa (sofá, capa de almofada, cortina, roupa de cama, cadeira). Para cada um, anote aparência, teste da gota, teste de cor e o método que você escolheria. Fotografe tudo.$c$, 3, true, 2);
-  insert into public.lessons (course_id, module_id, title, summary, content_md, duration_minutes, is_free_preview, sort_order) values (v_course, v_mod, $c$Aula 1.4: Equipamentos necessários$c$, $c$Cinco grupos de equipamento formam a base do trabalho. A compra, os modelos e os preços ficam no Módulo 2; aqui você aprende a função de cada um. $c$, $c$Cinco grupos de equipamento formam a base do trabalho. A compra, os modelos e os preços ficam no Módulo 2; aqui você aprende a função de cada um. 
+  insert into public.lessons (course_id, module_id, title, summary, content_md, duration_minutes, is_free_preview, sort_order) values (v_course, v_mod, $c$Aula 1.4: Equipamentos necessários$c$, $c$Cinco grupos de equipamento formam a base do trabalho. A compra, os modelos e os preços ficam no Módulo 2; aqui você aprende a função de cada um.$c$, $c$Cinco grupos de equipamento formam a base do trabalho. A compra, os modelos e os preços ficam no Módulo 2; aqui você aprende a função de cada um.
 
-|Equipamento|Função||Dica de|uso|
-|---|---|---|---|---|
-|Extratora (injeção e sucçã|o) Injeta solução e as suja|pira a água|Principa escolha sucção e tanque|l ferramenta; pela potência de pela capacidade do|
-|Aspirador de pó (de preferência com filtro HEPA)|Remove sujeira se de molhar|ca antes|Aspirar sujeira n|bem reduz a lama de a extração|
-|Pulverizador (borrifador)|Aplica pré-tratame solução limpadora uniforme|nto e de forma|Manten identific|ha um por produto, ado|
-|Escovas macia, média e rotativa|Agitação mecânica soltar a sujeira|para|Escovas carpete resisten|ásperas só em s e tecidos tes|
-|Panos de microfibra, lona, calços e EPIs|Acabamento, prot piso e segurança|eção do|Leve se uma lon|mpre panos extras e a maior que o sofá|
-|ula 1.5: Produtos quím ada produto resolve um t esperdício. A escala de p calino. Quanto mais alcal Produto|icos e suas funções ipo de sujeira, e usar o H vai de 0 a 14: abaixo ino, mais forte para go Função|produto er de 7 é ácido, rdura e mai Onde usar|rado caus 7 é neutr s agressiv |a dano ou o e acima de 7 é o para fibras e core Cuidado|
-|Detergente neutro (pH próximo de 7)|Limpeza geral leve|Tecidos de couro sint acabamen|licados, ético, to|Pouco poder contra gordura pesada|
-|Detergente alcalino desengordurante|Remove gordura e sujeira pesada|Sintéticos resistente carpetes, de carro| s, bancos|Pode desbotar, endurecer fibras; exige enxágue|$c$, 3, false, 3);
+|Equipamento|Função|Dica de uso|
+|---|---|---|
+|Extratora (injeção e sucção)|Injeta solução e aspira a água suja|Principal ferramenta; escolha pela potência de sucção e pela capacidade do tanque|
+|Aspirador de pó (de preferência com filtro HEPA)|Remove sujeira seca antes de molhar|Aspirar bem reduz a lama de sujeira na extração|
+|Pulverizador (borrifador)|Aplica pré-tratamento e solução limpadora de forma uniforme|Mantenha um por produto, identificado|
+|Escovas macia, média e rotativa|Agitação mecânica para soltar a sujeira|Escovas ásperas só em carpetes e tecidos resistentes|
+|Panos de microfibra, lona, calços e EPIs|Acabamento, proteção do piso e segurança|Leve sempre panos extras e uma lona maior que o sofá|$c$, 3, false, 3);
   insert into public.lessons (course_id, module_id, title, summary, content_md, duration_minutes, is_free_preview, sort_order) values (v_course, v_mod, $c$Aula 1.5: Produtos químicos e suas funções$c$, $c$Cada produto resolve um tipo de sujeira, e usar o produto errado causa dano ou desperdício. A escala de pH vai de 0 a 14: abaixo de 7 é ácido, 7 é neutro e acima de 7 é alcalino. Quanto mais alcalino, mais forte para gordura e mais agressiv$c$, $c$Cada produto resolve um tipo de sujeira, e usar o produto errado causa dano ou desperdício. A escala de pH vai de 0 a 14: abaixo de 7 é ácido, 7 é neutro e acima de 7 é alcalino. Quanto mais alcalino, mais forte para gordura e mais agressivo para fibras e cores. 
 
 |Produto|Função|Onde usar|Cuidado|
 |---|---|---|---|
+|Detergente neutro (pH próximo de 7)|Limpeza geral leve|Tecidos delicados, couro sintético, acabamento|Pouco poder contra gordura pesada|
+|Detergente alcalino desengordurante|Remove gordura e sujeira pesada|Sintéticos resistentes, carpetes, bancos de carro|Pode desbotar, endurecer fibras; exige enxágue|
 |Neutralizador ácido (pH baixo)|Neutraliza resíduos alcalinos e ajuda a evitar rigidez e amarelamento|Enxágue final em tecidos que receberam alcalino|Siga o rótulo; não misture com outros produtos|
 |Enzimático|Quebra urina, vômito, leite, sangue e outros resíduos orgânicos|Manchas e odores de origem orgânica|Precisa de umidade e tempo; evite água muito quente|
 |Removedor à base de solvente|Dissolve óleo, graxa, tinta, esmalte e cola|Manchas localizadas|Inflamável; aplique no pano, nunca despeje; não use em couro sintético|
 |Oxidante (percarbonato ou peróxido de hidrogênio)|Manchas de vinho, café, chá e suco|Tecidos claros e firmes|Pode clarear; teste obrigatório|
 |Neutralizador de odores|Atua sobre moléculas de odor|Cigarro, mofo e pets, depois de remover a fonte|Não cobre cheiro: elimine a causa primeiro|
-|Sanitizante|Reduz|Etapa final em|Use só produto|
-|(quaternário de amônio ou similar)|microrganismos na superfície|colchões, estofados de saúde e hospedagem|regularizado na Anvisa e respeite o tempo de contato do rótulo|
+|Sanitizante (quaternário de amônio ou similar)|Reduz microrganismos na superfície|Etapa final em colchões, estofados de saúde e hospedagem|Use só produto regularizado na Anvisa e respeite o tempo de contato do rótulo|
 |Antiespumante|Evita espuma no tanque de recuperação|Dentro da extratora|Protege o motor de aspiração|
 |Impermeabilizante|Cria barreira contra líquidos|Após secagem completa, em tecido compatível|Siga o rótulo; teste antes; não é garantia contra manchas|
 
@@ -202,18 +198,13 @@ As proporções acima são só para praticar o cálculo. Use a do fabricante de 
 |---|---|---|---|
 |Desbotamento ou perda de cor|Produto alcalino ou oxidante em tinta instável|Teste de cor antes; produto mais suave|Registre com foto e comunique na hora|
 |Encolhimento ou deformação|Água quente e excesso de água em fibra natural|Água fria ou morna, pouco volume, secagem rápida|Avise o cliente; não tente esticar o tecido|
-|Auréola (anel de|Secagem irregular|Limpar o painel inteiro,|Reumedeça o painel|
-|água)|com sujeira migrando para a borda|de costura a costura, e extrair bem|todo e extraia; seque com ventilador|
-|Mancha que volta|Sujeira da espuma|Menos água, mais|Nova extração a|
-|(retorno de mancha)|sobe ao secar|extração, secagem rápida|seco; neutralizador leve; oriente o cliente|
+|Auréola (anel de água)|Secagem irregular com sujeira migrando para a borda|Limpar o painel inteiro, de costura a costura, e extrair bem|Reumedeça o painel todo e extraia; seque com ventilador|
+|Mancha que volta (retorno de mancha)|Sujeira da espuma sobe ao secar|Menos água, mais extração, secagem rápida|Nova extração a seco; neutralizador leve; oriente o cliente|
 |Tecido áspero ou duro|Resíduo de produto sem enxágue|Enxágue com água limpa ou neutralizador ácido|Novo enxágue e extração|
 |Cheiro de mofo|Estofado encharcado e secagem lenta|Nunca encharcar; ventilação e desumidificador|Nova extração, secagem forçada, neutralizador de odor|
-|Transferência de cor|Corante instável|Perguntar ao cliente;|Tratamento|
-|de roupas (jeans, bolsas)|em tecido claro|teste prévio|localizado e aviso de risco|
-|Pelo deitado ou|Atrito ou escova|Escovar no sentido do|Escovação leve com|
-|marcas em veludo e suede|dura|pelo, sem pressão|o tecido úmido e secagem alinhada|
-|Couro ressecado ou|Solvente ou|Produto próprio para|Hidratação; avalie|
-|manchado|alcalino forte|couro e hidratação|com especialista|
+|Transferência de cor de roupas (jeans, bolsas)|Corante instável em tecido claro|Perguntar ao cliente; teste prévio|Tratamento localizado e aviso de risco|
+|Pelo deitado ou marcas em veludo e suede|Atrito ou escova dura|Escovar no sentido do pelo, sem pressão|Escovação leve com o tecido úmido e secagem alinhada|
+|Couro ressecado ou manchado|Solvente ou alcalino forte|Produto próprio para couro e hidratação|Hidratação; avalie com especialista|
 
 #### **Proteja-se antes de começar**
 
@@ -433,10 +424,8 @@ Os preços em R$ são estimativas de planejamento. Os modelos de extratora têm 
 
 |Modelo|Perfil|Faixa de preço observada (R$)|Para quem serve|
 |---|---|---|---|
-|Vonder ELV 1500|Entrada|460 a 580|Cadeiras, poltronas,|
-|(portátil)|||manchas e carros|
-|Wap Spot Cleaner W3|Entrada|540 a 800|Manchas e peças|
-|(portátil, tanque de 1,1 L)|||pequenas|
+|Vonder ELV 1500 (portátil)|Entrada|460 a 580|Cadeiras, poltronas, manchas e carros|
+|Wap Spot Cleaner W3 (portátil, tanque de 1,1 L)|Entrada|540 a 800|Manchas e peças pequenas|
 |Worker 25 L, 1.400 W, tanque inox|Intermediário|920 a 980|Primeiros sofás e colchões|
 |Kärcher Puzzi 4/16 Classic (16 L, 1.600 W, 170 mbar)|Intermediário|1.295 a 1.680|Sofás, colchões e carpetes pequenos|
 |Kärcher Puzzi 4/20 Classic (20 L, 1.700 W)|Intermediário|1.500 a 1.750|Rotina de serviços diários|
@@ -458,13 +447,9 @@ Preços variam entre lojas, parcelamento e promoções. Confira garantia, assist
 - Lave os bicos ao fim do dia para evitar entupimento.$c$, 3, false, 2);
   insert into public.lessons (course_id, module_id, title, summary, content_md, duration_minutes, is_free_preview, sort_order) values (v_course, v_mod, $c$Aula 2.4: Produtos essenciais$c$, $c$Trabalhe com poucos produtos bem escolhidos e aprenda o rendimento de cada um. A tabela mostra o kit mínimo, com faixas de preço estimadas. $c$, $c$Trabalhe com poucos produtos bem escolhidos e aprenda o rendimento de cada um. A tabela mostra o kit mínimo, com faixas de preço estimadas. 
 
-|Produto|Função|Embalagem|Preço|
-|---|---|---|---|
-|||típica|estimado (R$)|
-|Detergente neutro|Limpeza geral e tecidos delicados|Galão de 5 L|70 a 160|
-
 |Produto|Função|Embalagem típica|Preço estimado (R$)|
 |---|---|---|---|
+|Detergente neutro|Limpeza geral e tecidos delicados|Galão de 5 L|70 a 160|
 |Desengordurante alcalino|Gordura e sujeira pesada em sintéticos|Galão de 5 L|80 a 180|
 |Enzimático|Urina, vômito, leite e sangue|1 a 5 L|60 a 200|
 |Neutralizador de odor|Pet, cigarro e mofo|1 a 5 L|50 a 150|
@@ -511,11 +496,9 @@ Investimento = Equipamentos + Produtos + EPIs + Formalização + Lançamento + R
 
 |Componente|Valor (R$)|
 |---|---|
-|Equipamentos, produtos e EPIs (kit intermediário,|4.350|
-|ponto médio)||
+|Equipamentos, produtos e EPIs (kit intermediário, ponto médio)|4.350|
 |Formalização como MEI (abertura gratuita)|0|
-|Lançamento: cartões, panfletos e primeira|600|
-|campanha||
+|Lançamento: cartões, panfletos e primeira campanha|600|
 |Reserva de caixa para 2 meses|1.000|
 |**Investimento total**|**5.950**|
 
@@ -588,9 +571,8 @@ Valor\ da\ hora = \frac{Retirada + Custos\ fixos}{Horas\ ocupadas} = \frac{4.000
 O valor da hora do exemplo é de R$ 32,86. Ele já inclui o seu salário e os custos fixos.$c$, 3, false, 1);
   insert into public.lessons (course_id, module_id, title, summary, content_md, duration_minutes, is_free_preview, sort_order) values (v_course, v_mod, $c$Aula 3.3: Custos variáveis: produtos, energia e equipamento$c$, $c$Custos variáveis aumentam a cada hora de serviço. Use médias e atualize conforme o seu consumo real, medido nas práticas do Módulo 1. $c$, $c$Custos variáveis aumentam a cada hora de serviço. Use médias e atualize conforme o seu consumo real, medido nas práticas do Módulo 1. 
 
-|Custo variável por hora de|Valor|Como calcular|
+|Custo variável por hora de serviço|Valor (R$)|Como calcular|
 |---|---|---|
-|serviço|(R$)||
 |Produtos|4,00|Consumo médio de solução e produtos de manchas (Aula 2.4: detergente em torno de R$ 5 por sofá de 3 lugares, mais os demais)|
 |Água e energia|1,70|Extratora de 1.700 W a R$ 0,90 por kWh = R$ 1,53, mais R$ 0,17 de água|
 |Reserva de equipamento|2,00|Desgaste e manutenção: vedações, mangueiras e filtros|
@@ -632,14 +614,10 @@ No preço de R$ 190 você já recebeu o seu valor da hora. O lucro líquido de R
 **Exercício 3.5.** Refaça a tabela acima com a sua retirada, as suas horas e o seu custo de combustível. Anote o preço calculado do sofá de 3 lugares.$c$, 3, false, 4);
   insert into public.lessons (course_id, module_id, title, summary, content_md, duration_minutes, is_free_preview, sort_order) values (v_course, v_mod, $c$Aula 3.6: Tabela de preços$c$, $c$Aplique a fórmula a cada serviço. O custo direto é horas × R$ 40,56, mais R$ 31,43 de deslocamento quando o serviço é feito em visita avulsa. $c$, $c$Aplique a fórmula a cada serviço. O custo direto é horas × R$ 40,56, mais R$ 31,43 de deslocamento quando o serviço é feito em visita avulsa. 
 
-|Serviço|Horas|Custo|Preço|Preço de|
-|---|---|---|---|---|
-|||direto (R$)|calculado (R$)|tabela (R$)|
-|Sofá de 2 lugares|2,0|112,55|137,26|140|
-|Sofá de 3 lugares|3,0|153,11|186,72|190|
-
 |Serviço|Horas|Custo direto (R$)|Preço calculado (R$)|Preço de tabela (R$)|
 |---|---|---|---|---|
+|Sofá de 2 lugares|2,0|112,55|137,26|140|
+|Sofá de 3 lugares|3,0|153,11|186,72|190|
 |Sofá de 4 lugares|4,0|193,67|236,18|240|
 |Sofá retrátil ou de canto (5 lugares)|4,5|213,95|260,91|265|
 |Poltrona (avulsa)|0,75|61,85|75,43|80|
@@ -667,11 +645,9 @@ No preço de R$ 190 você já recebeu o seu valor da hora. O lucro líquido de R
 |Referência|Sofá de 2 lugares|Sofá de 3 lugares|Outros|
 |---|---|---|---|
 |Revista Oeste (abr. 2026)|R$ 120 a R$ 250|R$ 150 a R$ 350|Retrátil ou maior: R$ 200 a R$ 500; antiácaros: adicional de R$ 50 a R$ 150|
-|GetNinjas|R$ 179|R$ 209|4 lugares: R$ 239;|
-|(lavagem a seco)|||impermeabilização de 3 lugares: R$ 309|
+|GetNinjas (lavagem a seco)|R$ 179|R$ 209|4 lugares: R$ 239; impermeabilização de 3 lugares: R$ 309|
 |DecorFácil|R$ 170 a R$ 250 (2 ou 3 lugares)|||
-|Catraca Livre|||Impermeabilização de 3 lugares:|
-|(2026)|||R$ 180 a R$ 400|
+|Catraca Livre (2026)|||Impermeabilização de 3 lugares: R$ 180 a R$ 400|
 
 O sofá de 3 lugares a R$ 190 do exemplo está dentro dessas faixas. Se o seu mercado paga mais, o preço de tabela pode subir: a fórmula é o seu piso, não o teto.$c$, 4, false, 5);
   insert into public.lessons (course_id, module_id, title, summary, content_md, duration_minutes, is_free_preview, sort_order) values (v_course, v_mod, $c$Aula 3.7: Como cobrar deslocamento$c$, $c$Inclua um raio de atendimento no preço e cobre à parte o que passar dele. No exemplo, o raio incluso é de 15 km rodados (cerca de 7 km de ida). $c$, $c$Inclua um raio de atendimento no preço e cobre à parte o que passar dele. No exemplo, o raio incluso é de 15 km rodados (cerca de 7 km de ida). 
@@ -866,10 +842,8 @@ Nunca envie mensagens em massa para pessoas que não pediram contato: além de d
 |Parceiro|Por que funciona|Proposta|
 |---|---|---|
 |Lojas de móveis e colchões|O cliente acabou de comprar e quer proteger o estofado|Cartão no pedido, com crédito para quem contratar; comissão por serviço fechado|
-|Imobiliárias e|Preparam imóveis para|Preço de parceiro por volume|
-|administradoras|entrega e locação|e prazo de atendimento|
-|Gestores de hospedagem|Precisam de higienização|Contrato mensal com agenda|
-|por temporada|entre hóspedes|fixa|
+|Imobiliárias e administradoras|Preparam imóveis para entrega e locação|Preço de parceiro por volume e prazo de atendimento|
+|Gestores de hospedagem por temporada|Precisam de higienização entre hóspedes|Contrato mensal com agenda fixa|
 |Pet shops e clínicas veterinárias|Clientes com pelos e odores|Cartão no balcão e indicação mútua|
 |Empresas de mudança e diaristas|Atendem o cliente em momento de troca ou limpeza|Indicação com comissão ou troca de indicações|
 |Condomínios e síndicos|Reúnem muitos clientes no mesmo local|“Dia do condomínio” com preço especial e rota agrupada|
@@ -892,15 +866,9 @@ No exemplo, a taxa de fechamento é de 30% (o seu número real pode ser maior ou
 
 |Meta|Orçamentos necessários (30%)|Ações principais|Prazo de referência|
 |---|---|---|---|
-|10|cerca de 33|30 mensagens a conhecidos, 3 a 5|2 a 4 semanas|
-|clientes||serviços de portfólio com preço de lançamento, depoimentos e fotos||
+|10 clientes|cerca de 33|30 mensagens a conhecidos, 3 a 5 serviços de portfólio com preço de lançamento, depoimentos e fotos|2 a 4 semanas|
 |50 clientes|cerca de 167|Google Meu Negócio, Instagram constante, grupos de bairro, panfletos com QR code, 3 parcerias, programa de indicação|2 a 3 meses|
-
-|Meta|Orçamentos|Ações principais|Prazo de|
-|---|---|---|---|
-||necessários (30%)||referência|
-|100|cerca de 333|Anúncios no Facebook e|4 a 6 meses|
-|clientes||Instagram (Módulo 5), parcerias recorrentes, revisões semestrais, combos||
+|100 clientes|cerca de 333|Anúncios no Facebook e Instagram (Módulo 5), parcerias recorrentes, revisões semestrais, combos|4 a 6 meses|
 
 #### **Plano da primeira semana**
 
@@ -1138,9 +1106,8 @@ Orçamento\ diário\ ideal = \frac{Custo\ por\ resultado\ alvo \times 50}{7}
 
 Com custo por conversa de R$ 8,33, o ideal seria cerca de R$ 59 por dia (R$ 8,33 × 50 ÷ 7). A maioria dos pequenos negócios começa abaixo disso. É possível, mas o aprendizado é mais lento e os resultados oscilam mais. Por isso, comece com **um conjunto de anúncios só** e poucos anúncios nele. 
 
-|Orçamento por|Investimento em 30|Conversas (R$ 8,33|Clientes (15% das|
+|Orçamento por dia|Investimento em 30 dias|Conversas (R$ 8,33 cada)|Clientes (15% das conversas)|
 |---|---|---|---|
-|dia|dias|cada)|conversas)|
 |R$ 20|R$ 600|72|11|
 |R$ 30|R$ 900|108|16|
 |R$ 50|R$ 1.500|180|27|
@@ -1205,8 +1172,7 @@ Pagamento e limite de gasto configurados
 |Formato|Proporção e tamanho de referência|Onde aparece|Uso|
 |---|---|---|---|
 |Vertical|9:16, 1080 × 1920 px|Stories e Reels|Vídeo curto de processo ou antes e depois|
-|Retrato|4:5, 1080 × 1350 px|Feed do Instagram e|Imagem com a oferta ou|
-|||do Facebook|vídeo|
+|Retrato|4:5, 1080 × 1350 px|Feed do Instagram e do Facebook|Imagem com a oferta ou vídeo|
 |Quadrado|1:1, 1080 × 1080 px|Feed|Reserva de formato|
 
 Mantenha o texto importante no centro da imagem: Stories e Reels cobrem as bordas com botões e legendas. 
@@ -1294,8 +1260,7 @@ Título: Higienização de sofá em [cidade] Descrição: Atendimento no seu end
 
 |Métrica|O que mede|Exemplo do curso (não é meta)|Como ler|
 |---|---|---|---|
-|Valor gasto|Investimento no|R$ 900 em 30 dias|Compare com o|
-||período||orçamento do mês|
+|Valor gasto|Investimento no período|R$ 900 em 30 dias|Compare com o orçamento do mês|
 |Alcance e impressões|Quantas pessoas e quantas vezes viram|30.000 impressões|Dá escala, não resultado|
 |CPM|Custo de mil impressões|R$ 30|Sobe com concorrência e público pequeno|
 |Frequência|Vezes que a mesma pessoa viu|Até cerca de 2 a 3 em 7 dias|Muito alta indica cansaço: troque o criativo|
@@ -1449,8 +1414,7 @@ Se você está sozinho e a agenda já está cheia, aumentar anúncio só gera fi
 O Módulo 7 mostra o limite do MEI e como contratar e organizar uma equipe.$c$, 3, false, 12);
   insert into public.lessons (course_id, module_id, title, summary, content_md, duration_minutes, is_free_preview, sort_order) values (v_course, v_mod, $c$Plano dos primeiros 30 dias de anúncios$c$, $c$DiasO que fazerMeta$c$, $c$|Dias|O que fazer|Meta|
 |---|---|---|
-|1 a 3|Criar a Página, o portfólio e a conta de anúncios;|Estrutura pronta|
-||testar o WhatsApp||
+|1 a 3|Criar a Página, o portfólio e a conta de anúncios; testar o WhatsApp|Estrutura pronta|
 |4 a 7|Gravar 3 vídeos e tirar 5 fotos reais; subir a campanha com R$ 30 por dia e 3 criativos|Campanha publicada e testada|
 |8 a 14|Responder todas as conversas; registrar clientes; não mexer na campanha|Primeiros dados e fechamentos|
 |15 a 21|Pausar o pior criativo; duplicar o melhor com uma variação; criar o remarketing com 10% do orçamento|Custo por conversa estável|
@@ -1802,8 +1766,7 @@ Sem os R$ 600 de anúncios extras, a sobra seria de R$ 1.248 (16,4% do faturamen
 |Indicador|Como calcular|Para que serve|
 |---|---|---|
 |Faturamento|Soma dos serviços recebidos|Acompanhar o limite do MEI|
-|Número de|Contagem|Medir volume|
-|serviços|||
+|Número de serviços|Contagem|Medir volume|
 |Ticket médio|Faturamento ÷ serviços|Ver se combos e adicionais funcionam|
 |Custo por cliente novo|Anúncios e brindes ÷ clientes novos|Saber se o marketing compensa (Módulo 5)|
 |Margem de contribuição|Contribuição ÷ faturamento|Perceber aumento de custo|
