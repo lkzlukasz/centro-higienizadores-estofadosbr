@@ -39,13 +39,11 @@ PGHOST=/tmp PGPORT=54329 PGUSER=postgres ./supabase/tests/run.sh
 - Nenhuma chave secreta no frontend.
 
 ## Planos e pagamentos
-- Planos, preços, benefícios, recursos, limites e cursos liberados são editados em **Admin → Planos e limites**, sem mexer no código. Sem preço preenchido, o plano aparece como "Valor sob consulta".
-- **Ainda não há gateway de pagamento configurado.** O botão "Quero assinar" abre um chamado de categoria *Assinaturas e pagamentos* (`request_plan_upgrade`). A equipe combina o pagamento e ativa o plano em **Admin → Usuários → Alterar plano**, o que registra uma assinatura manual.
-- Estrutura já pronta para um gateway (Mercado Pago, Stripe, Asaas…):
-  - `subscriptions.source = 'gateway'`, `provider`, `provider_customer_id`, `provider_subscription_id`, `current_period_end`;
-  - o gatilho `subscriptions_sync` libera o plano quando a assinatura fica `active`/`trialing` e devolve o usuário ao plano padrão quando fica `canceled`/`expired`;
-  - `app_settings.payments` (`provider`, `checkout_enabled`, `contact_message`).
-- Para integrar: criar o checkout no provedor escolhido e um endpoint de webhook no servidor (rota `app/api/...` ou Edge Function) que valide a assinatura do provedor e grave em `subscriptions` usando a chave `service_role`, **somente no servidor**.
+- Planos, preços, benefícios, recursos, limites e cursos liberados são editados em **Admin → Planos e limites**, sem mexer no código.
+- **Pagamento on-line:** assinatura recorrente pelo **Mercado Pago** (ou Stripe, como alternativa). Configuração em [DEPLOY.md](DEPLOY.md#7-pagamento-on-line-mercado-pago-assinatura-mensal).
+  - Rotas: `/api/assinatura/checkout`, `/api/assinatura/cancelar`, `/api/mercadopago/webhook` (e `/api/stripe/*`).
+  - O webhook verificado chama `apply_gateway_subscription` (só `service_role`); o gatilho `subscriptions_sync` libera o plano em `active`/`trialing` e devolve ao plano padrão em `canceled`/`expired`.
+- Sem as chaves configuradas, "Quero assinar" abre um chamado (*Assinaturas e pagamentos*) e a equipe libera o plano em **Admin → Usuários → Alterar plano**.
 
 ## Suporte e avaliações
 - Chamados com número, histórico, anexos (bucket privado `ticket-attachments`, pasta `<usuário>/<chamado>/`) e status automáticos: resposta da equipe → *Aguardando resposta*; nova mensagem do aluno → *Aberto*.

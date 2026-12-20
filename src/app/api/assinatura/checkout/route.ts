@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { recurringFor, toCents } from "@/lib/billing";
-import { stripeConfigured } from "@/lib/payments";
+import { mp, type Preapproval } from "@/lib/mercadopago";
+import { paymentSettings } from "@/lib/payments";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -9,8 +10,9 @@ export const dynamic = "force-dynamic";
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 export async function POST(req: NextRequest) {
-  if (!stripeConfigured()) return fail("O pagamento on-line ainda não foi configurado.", 503);
-  const stripe = getStripe()!, admin = createAdminClient()!;
+  const { provider, enabled } = await paymentSettings();
+  if (!enabled || !provider) return fail("O pagamento on-line ainda não está disponível.", 503);
+  const admin = createAdminClient()!;
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -23,22 +25,40 @@ export async function POST(req: NextRequest) {
   const cents = toCents(plan.price), recurring = recurringFor(plan.billing_period);
   if (!cents || !recurring) return fail("Este plano ainda não tem preço mensal, trimestral ou anual definido.");
 
-  const { data: settings } = await admin.from("app_settings").select("value").eq("key", "payments").maybeSingle();
-  if (!(settings?.value as { checkout_enabled?: boolean } | null)?.checkout_enabled) return fail("O pagamento on-line está desativado no momento.", 503);
-
   const { data: open } = await admin.from("subscriptions").select("id").eq("user_id", user.id).eq("source", "gateway")
     .in("status", ["active", "trialing", "past_due"]).limit(1);
   if (open?.length) return fail("Você já tem uma assinatura ativa. Use “Gerenciar assinatura” para alterá-la.", 409);
 
   const { data: profile } = await admin.from("profiles").select("full_name, email").eq("id", user.id).single();
-  let { data: customer } = await admin.from("billing_customers").select("customer_id").eq("user_id", user.id).maybeSingle();
+  const origin = req.nextUrl.origin;
+
+  if (provider === "mercadopago") {
+    const email = typeof body?.payerEmail === "string" && /^\S+@\S+\.\S+$/.test(body.payerEmail.trim()) ? body.payerEmail.trim() : (profile?.email ?? user.email);
+    try {
+      const pre = await mp<Preapproval>("/preapproval", { method: "POST", body: {
+        reason: `Plano ${plan.name} · Centro Profissional de Higienizadores`,
+        external_reference: `${user.id}:${plan.id}`,
+        payer_email: email,
+        auto_recurring: { frequency: recurring.interval === "year" ? 12 : recurring.interval_count, frequency_type: "months", transaction_amount: cents / 100, currency_id: "BRL" },
+        back_url: `${origin}/planos?pagamento=sucesso`,
+        status: "pending",
+      } });
+      if (!pre.init_point) throw new Error("sem init_point");
+      return NextResponse.json({ url: pre.init_point });
+    } catch (e) {
+      console.error("mercadopago checkout", e);
+      return fail("Não foi possível iniciar o pagamento no Mercado Pago. Confira o e-mail informado e tente novamente.", 502);
+    }
+  }
+
+  const stripe = getStripe()!;
+  let { data: customer } = await admin.from("billing_customers").select("customer_id").eq("user_id", user.id).eq("provider", "stripe").maybeSingle();
   if (!customer) {
     const c = await stripe.customers.create({ email: profile?.email ?? user.email, name: profile?.full_name ?? undefined, metadata: { user_id: user.id } });
     const ins = await admin.from("billing_customers").insert({ user_id: user.id, provider: "stripe", customer_id: c.id }).select("customer_id").single();
     customer = ins.data ?? { customer_id: c.id };
   }
 
-  const origin = req.nextUrl.origin;
   try {
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",

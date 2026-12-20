@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/env";
 
-const PUBLIC_PATHS = ["/", "/login", "/cadastro", "/recuperar-senha", "/auth", "/planos-publicos", "/configuracao", "/robots.txt", "/sitemap.xml", "/api/stripe/webhook", "/api/assinatura/config"];
+const PUBLIC_PATHS = ["/", "/login", "/cadastro", "/recuperar-senha", "/auth", "/planos-publicos", "/configuracao", "/robots.txt", "/sitemap.xml", "/api/stripe/webhook", "/api/mercadopago/webhook", "/api/assinatura/config"];
 
 export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;

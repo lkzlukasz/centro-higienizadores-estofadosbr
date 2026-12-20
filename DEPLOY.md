@@ -54,8 +54,27 @@ Vídeos e MP3 ficam no Supabase Storage (bucket privado `course-media`, com link
 - O plano gratuito pausa projetos sem uso por 7 dias: para produção use o plano Pro.
 - Verifique **Advisors → Security/Performance** após mudanças no banco.
 
-## 7. Pagamento on-line (quando decidir)
-Ainda não há gateway. A estrutura está pronta: a tabela `subscriptions` tem os campos `provider`, `provider_customer_id` e `provider_subscription_id`. Integrar Mercado Pago, Stripe ou Asaas exige: checkout criado no servidor, um webhook (rota de API ou Edge Function com a chave secreta guardada em variável de ambiente do servidor) que atualize `subscriptions` e `profiles.plan_id`.
+## 7. Pagamento on-line (Mercado Pago, assinatura mensal)
+O plano pago é cobrado automaticamente no cartão pelo Mercado Pago. O serviço ativo é definido em `app_settings.payments` (`provider`: `mercadopago` ou `stripe`; `checkout_enabled`). Sem as variáveis abaixo, o botão continua abrindo um chamado no suporte.
+
+1. **Credenciais:** em mercadopago.com.br/developers → *Suas integrações* → crie uma aplicação (produto: *Assinaturas*). Em *Credenciais de produção* (ou de teste), copie o **Access Token** (`APP_USR-...`).
+2. **Webhook:** na mesma aplicação → *Webhooks* → *Configurar notificações*:
+   - URL de produção: `https://SEU-DOMINIO/api/mercadopago/webhook`
+   - Eventos: **Planos e assinaturas** (`subscription_preapproval`) e **Pagamentos de assinaturas** (`subscription_authorized_payment`).
+   - Salve e copie a **assinatura secreta**.
+3. **Vercel → Environment Variables** (Production, nunca `NEXT_PUBLIC_`):
+
+   | Variável | Valor |
+   |---|---|
+   | `MP_ACCESS_TOKEN` | Access Token do Mercado Pago |
+   | `MP_WEBHOOK_SECRET` | assinatura secreta do webhook |
+   | `APP_SUPABASE_SERVICE_KEY` | chave **service_role** do projeto Supabase (Project Settings → API Keys) |
+
+4. **Redeploy.** O botão "Assinar agora" aparece na página de planos.
+
+Como funciona: o aluno confirma o e-mail da conta Mercado Pago, cadastra o cartão no Mercado Pago e a cobrança se repete todo mês. O webhook (assinatura HMAC verificada) grava a assinatura e libera o plano; cancelamento ou pausa devolve ao plano gratuito. O aluno cancela pela própria página de planos.
+
+**Stripe (alternativa):** defina `provider` = `stripe` e as variáveis `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` e `APP_SUPABASE_SERVICE_KEY`; webhook em `/api/stripe/webhook` com `checkout.session.completed` e `customer.subscription.*`; ative o *Customer portal*.
 
 ## 8. Verificação final
 - `npm run typecheck && npm run lint && npm test && npm run build`

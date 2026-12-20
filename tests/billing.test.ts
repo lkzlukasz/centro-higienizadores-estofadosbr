@@ -48,3 +48,38 @@ test("aviso da Stripe só é aceito com assinatura válida", () => {
   assert.throws(() => stripe.webhooks.constructEvent(payload, header, "whsec_outro"));
   assert.throws(() => stripe.webhooks.constructEvent(payload.replace("sub_1", "sub_2"), header, secret));
 });
+
+import { createHmac } from "node:crypto";
+import { mapMpStatus, parseExternalRef, verifyMpSignature } from "../src/lib/mercadopago-core";
+
+test("status do Mercado Pago vira status interno", () => {
+  assert.equal(mapMpStatus("authorized"), "active");
+  assert.equal(mapMpStatus("pending"), "pending");
+  assert.equal(mapMpStatus("paused"), "expired");
+  assert.equal(mapMpStatus("cancelled"), "canceled");
+  assert.equal(mapMpStatus("outro"), "pending");
+});
+
+test("referência externa identifica usuário e plano", () => {
+  const u = "00000000-0000-4000-8000-00000000000a", p = "11111111-1111-4111-8111-111111111111";
+  assert.deepEqual(parseExternalRef(`${u}:${p}`), { userId: u, planId: p });
+  assert.equal(parseExternalRef("qualquer"), null);
+  assert.equal(parseExternalRef(`${u}:${p}; drop`), null);
+  assert.equal(parseExternalRef(null), null);
+});
+
+test("aviso do Mercado Pago só é aceito com assinatura válida", () => {
+  const secret = "segredo-de-teste", ts = "1797700000", reqId = "req-123", dataId = "2c938084ABC";
+  const v1 = createHmac("sha256", secret).update(`id:${dataId.toLowerCase()};request-id:${reqId};ts:${ts};`).digest("hex");
+  const now = Number(ts) * 1000 + 5000;
+  const ok = (o: Partial<Parameters<typeof verifyMpSignature>[0]>) =>
+    verifyMpSignature({ signature: `ts=${ts},v1=${v1}`, requestId: reqId, dataId, secret, nowMs: now, ...o });
+  assert.equal(ok({}), true);
+  assert.equal(ok({ secret: "outro" }), false, "segredo errado");
+  assert.equal(ok({ dataId: "2c938084XYZ" }), false, "outro id");
+  assert.equal(ok({ requestId: "req-999" }), false, "outro request-id");
+  assert.equal(ok({ signature: null }), false, "sem cabeçalho");
+  assert.equal(ok({ signature: `ts=${ts},v1=zz` }), false, "assinatura malformada");
+  assert.equal(ok({ nowMs: now + 3600_000 }), false, "aviso antigo (replay)");
+  assert.equal(ok({ secret: "" }), false, "sem segredo configurado");
+});
