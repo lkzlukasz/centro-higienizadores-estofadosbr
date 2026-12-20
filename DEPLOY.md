@@ -67,12 +67,12 @@ O plano pago é cobrado automaticamente no cartão pelo Mercado Pago. O serviço
    | Variável | Valor |
    |---|---|
    | `MP_ACCESS_TOKEN` | Access Token do Mercado Pago |
-   | `MP_WEBHOOK_SECRET` | assinatura secreta do webhook |
+   | `MP_WEBHOOK_SECRET` | (opcional) assinatura secreta do webhook, proteção extra |
    | `APP_SUPABASE_SERVICE_KEY` | chave **service_role** do projeto Supabase (Project Settings → API Keys) |
 
 4. **Redeploy.** O botão "Assinar agora" aparece na página de planos.
 
-Como funciona: o aluno confirma o e-mail da conta Mercado Pago, cadastra o cartão no Mercado Pago e a cobrança se repete todo mês. O webhook (assinatura HMAC verificada) grava a assinatura e libera o plano; cancelamento ou pausa devolve ao plano gratuito. O aluno cancela pela própria página de planos.
+Como funciona: o aluno confirma o e-mail da conta Mercado Pago, cadastra o cartão no Mercado Pago e a cobrança se repete todo mês. O webhook (e, de reserva, a volta do aluno para a página de planos) consulta a assinatura no próprio Mercado Pago, grava e libera o plano; cancelamento ou pausa devolve ao plano gratuito. O aluno cancela pela própria página de planos.
 
 **Stripe (alternativa):** defina `provider` = `stripe` e as variáveis `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` e `APP_SUPABASE_SERVICE_KEY`; webhook em `/api/stripe/webhook` com `checkout.session.completed` e `customer.subscription.*`; ative o *Customer portal*.
 

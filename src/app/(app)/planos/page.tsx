@@ -66,9 +66,12 @@ function PlansView() {
   useEffect(() => {
     if (result !== "sucesso") return;
     let n = 0;
-    const t = setInterval(() => { n++; load(); router.refresh(); if (n >= 6) clearInterval(t); }, 4000);
+    const preapprovalId = search.get("preapproval_id");
+    const sync = () => fetch("/api/assinatura/sincronizar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ preapprovalId }) }).catch(() => {});
+    sync();
+    const t = setInterval(async () => { n++; await sync(); load(); router.refresh(); if (n >= 6) clearInterval(t); }, 4000);
     return () => clearInterval(t);
-  }, [result, load, router]);
+  }, [result, load, router, search]);
 
   async function goTo(endpoint: string, body: object, key: string) {
     setRedirecting(key);

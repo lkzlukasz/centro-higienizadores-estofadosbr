@@ -1,5 +1,5 @@
 import "server-only";
-import { mpConfigured, MP_WEBHOOK_SECRET } from "@/lib/mercadopago";
+import { mpConfigured } from "@/lib/mercadopago";
 import { isAdminClientConfigured, createAdminClient } from "@/lib/supabase/admin";
 import { STRIPE_WEBHOOK_SECRET, getStripe } from "@/lib/stripe";
 
@@ -10,7 +10,7 @@ export function stripeConfigured() {
   return Boolean(getStripe() && STRIPE_WEBHOOK_SECRET && isAdminClientConfigured);
 }
 export function mercadoPagoConfigured() {
-  return Boolean(mpConfigured() && MP_WEBHOOK_SECRET && isAdminClientConfigured);
+  return Boolean(mpConfigured() && isAdminClientConfigured);
 }
 export function providerConfigured(p: string | null | undefined) {
   return p === "mercadopago" ? mercadoPagoConfigured() : p === "stripe" ? stripeConfigured() : false;

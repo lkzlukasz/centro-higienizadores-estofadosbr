@@ -44,6 +44,12 @@ export async function POST(req: NextRequest) {
         status: "pending",
       } });
       if (!pre.init_point) throw new Error("sem init_point");
+      // Registra como pendente (não libera o plano) para poder conferir ao voltar do Mercado Pago.
+      const { error: pendErr } = await admin.rpc("apply_gateway_subscription", {
+        p_provider: "mercadopago", p_user: user.id, p_plan: plan.id, p_customer: `mp:${pre.payer_id ?? pre.id}`,
+        p_subscription: pre.id, p_status: "pending", p_period_end: null, p_canceled_at: null,
+      });
+      if (pendErr) console.error("mercadopago checkout: registro pendente", pendErr.message);
       return NextResponse.json({ url: pre.init_point });
     } catch (e) {
       console.error("mercadopago checkout", e);
