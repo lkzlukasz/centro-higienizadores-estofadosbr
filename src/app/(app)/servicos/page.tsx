@@ -144,7 +144,7 @@ function Services() {
                     <p className="truncate text-sm text-slate-600">{s.service_type}</p>
                     <p className="text-xs text-slate-500">{dateBR(s.service_date)}{s.start_time && ` · ${shortTime(s.start_time)}–${addMinutes(s.start_time, s.duration_minutes)}`}{s.payment_method && ` · ${PAYMENT_METHODS[s.payment_method]}`}{s.client_phone && ` · ${s.client_phone}`}</p>
                     {s.deposit_amount > 0 && !incomeIds.has(s.id) && s.status !== "canceled" &&
-                      <p className="text-xs font-medium text-brand-700">Sinal {money(s.deposit_amount)} · Saldo {money(Math.max(s.amount - s.deposit_amount, 0))}</p>}
+                      <p className="text-xs font-medium text-brand-600">Sinal {money(s.deposit_amount)} · Saldo {money(Math.max(s.amount - s.deposit_amount, 0))}</p>}
                   </div>
                   <div className="flex items-center gap-2">
                     <p className="w-28 text-right font-semibold tabular-nums text-navy-900">{money(s.amount)}</p>

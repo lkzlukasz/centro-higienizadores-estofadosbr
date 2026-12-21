@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, BookOpen, Calculator, CreditCard, GraduationCap, LayoutDashboard, LifeBuoy, Package, Star,
+  BadgeCheck, BookOpen, Calculator, CalendarDays, CreditCard, GraduationCap, LayoutDashboard, LifeBuoy, Package, Star,
   UserCircle, Wallet, Wrench, type LucideIcon,
 } from "lucide-react";
 
@@ -11,6 +11,7 @@ export const NAV: NavItem[] = [
   { href: "/mentorias", label: "Mentorias", icon: GraduationCap, feature: "module.mentorships", flag: "mentorships_enabled" },
   { href: "/orcamentos", label: "Calculadora de orçamentos", icon: Calculator, feature: "module.calculator" },
   { href: "/financeiro", label: "Gestão financeira", icon: Wallet, feature: "module.finance" },
+  { href: "/agenda", label: "Agenda", icon: CalendarDays, feature: "module.services" },
   { href: "/servicos", label: "Serviços realizados", icon: Wrench, feature: "module.services" },
   { href: "/produtos", label: "Produtos e equipamentos", icon: Package, feature: "module.products", flag: "products_enabled" },
   { href: "/avaliacoes", label: "Avaliações", icon: Star, feature: "module.reviews", flag: "reviews_enabled" },
