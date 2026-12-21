@@ -87,3 +87,17 @@ export function restoreTurns(saved: unknown): ChatTurn[] {
 export function storageKey(userId: string): string {
   return `assistente:${userId}`;
 }
+
+/** Limpa a chave da IA: tira espaços e quebras de linha que vêm junto ao colar. */
+export function cleanApiKey(raw: string | undefined): string {
+  return (raw ?? "").replace(/\s+/g, "");
+}
+
+/** Diz o que há de errado com a chave, sem mostrar o valor (para os registros do servidor). */
+export function keyProblem(key: string): string | null {
+  if (/[^\x21-\x7e]/.test(key))
+    return `a chave tem caractere inválido (provavelmente foi copiada a versão abreviada, com "…"); tamanho ${key.length}`;
+  if (!key.startsWith("sk-ant-")) return `a chave não começa com sk-ant-; tamanho ${key.length}`;
+  if (key.length < 40) return `a chave parece incompleta; tamanho ${key.length}`;
+  return null;
+}

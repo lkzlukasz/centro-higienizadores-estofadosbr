@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  MAX_CHARS, MAX_TURNS, assistantErrorText, buildSystemPrompt, limitReachedMessage, parseChatBody, restoreTurns, storageKey, withExcerpts,
+  MAX_CHARS, MAX_TURNS, assistantErrorText, buildSystemPrompt, cleanApiKey, keyProblem, limitReachedMessage, parseChatBody, restoreTurns, storageKey, withExcerpts,
   type ChatTurn,
 } from "../src/lib/assistant";
 import { PLATFORM_GUIDE } from "../src/lib/assistant-guide";
@@ -91,4 +91,17 @@ test("assistantErrorText devolve mensagens amigáveis", () => {
   for (const k of ["refusal", "max_tokens", "api", "api_refunded"] as const) assert.ok(assistantErrorText(k).trim().length > 0);
   assert.match(assistantErrorText("api"), /Suporte/);
   assert.match(assistantErrorText("api_refunded"), /não foi descontada/);
+});
+
+test("cleanApiKey remove espaços e quebras de linha coladas junto", () => {
+  assert.equal(cleanApiKey("  sk-ant-api03-ab\ncd \r\n"), "sk-ant-api03-abcd");
+  assert.equal(cleanApiKey(undefined), "");
+});
+
+test("keyProblem descreve a chave sem revelar o valor", () => {
+  assert.equal(keyProblem("sk-ant-api03-" + "a".repeat(90)), null);
+  const abreviada = keyProblem("sk-ant-api03-abc…xyz");
+  assert.ok(abreviada && /abreviada|inválido/.test(abreviada));
+  assert.ok(!abreviada.includes("abc"));
+  assert.match(keyProblem("minha-chave") ?? "", /sk-ant-/);
 });
