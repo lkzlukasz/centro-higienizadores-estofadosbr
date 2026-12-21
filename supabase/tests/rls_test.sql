@@ -365,4 +365,32 @@ exception when insufficient_privilege then raise notice 'ok - devolução não l
 select pg_temp.check((select count(*) from services_receivable()) = 0, 'a receber mostra só os próprios serviços');
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
+-- ===== Agenda: recebido por fora e corrida entre abas
+reset role;
+create extension if not exists dblink;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
+insert into services (client_name, service_type, service_date, amount, status) values ('Antigo','Sofá','2026-11-02',150,'completed');
+update services set settled_outside = true where client_name='Antigo';
+select pg_temp.check((select count(*) from services_receivable() where client_name='Antigo') = 0, 'recebido por fora sai do a receber');
+select pg_temp.check(register_service_income((select id from services where client_name='Antigo')) is null
+  and (select count(*) from financial_entries where service_id=(select id from services where client_name='Antigo')) = 0, 'recebido por fora não lança receita de novo');
+insert into services (client_name, service_type, service_date, amount, status) values ('Corrida','Sofá','2027-01-16',100,'completed');
+reset role;
+select set_config('test.svc_corrida', (select id::text from services where client_name='Corrida'), false);
+select dblink_connect('outra_aba', 'dbname=' || current_database() || ' host=/tmp port=' || current_setting('port') || ' user=postgres');
+select dblink_exec('outra_aba', 'set role authenticated');
+select * from dblink('outra_aba', $$select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000d1', false)$$) as t(x text);
+begin;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
+select register_service_deposit(current_setting('test.svc_corrida')::uuid, 30, 'pix');
+select dblink_send_query('outra_aba', format('select register_service_income(%L::uuid)::text', current_setting('test.svc_corrida')));
+select pg_sleep(1);
+commit;
+reset role;
+select * from dblink_get_result('outra_aba') as t(r text);
+select dblink_disconnect('outra_aba');
+select pg_temp.check((select coalesce(sum(amount), 0) from financial_entries
+  where service_id = current_setting('test.svc_corrida')::uuid or deposit_service_id = current_setting('test.svc_corrida')::uuid) = 100,
+  'sinal e conclusão ao mesmo tempo não duplicam a receita');
+select set_config('request.jwt.claim.sub', '', false);
 select 'TODOS OS TESTES PASSARAM' as resultado;
