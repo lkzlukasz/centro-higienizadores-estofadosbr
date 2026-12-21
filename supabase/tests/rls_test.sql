@@ -415,4 +415,60 @@ select pg_temp.check(not exists (select 1 from profiles where id = '00000000-000
 select pg_temp.check(exists (select 1 from ticket_messages where body = 'Resposta antiga da equipe' and author_id is null), 'resposta da equipe sobrevive com as chaves originais');
 select pg_temp.check(exists (select 1 from reviews where rejection_reason = 'teste2' and reviewed_by is null), 'moderação sobrevive com as chaves originais');
 
+-- ===== Assistente de IA: FAQ, limite mensal e busca na apostila
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'ia@teste.invalid');
+insert into faq_items (question, answer, sort_order, is_active) values ('Pergunta ativa teste', 'Resposta', 900, true), ('Pergunta inativa teste', 'Resposta', 901, false);
+insert into lessons (course_id, module_id, title, content_md, is_free_preview, status, sort_order)
+  select c.id, m.id, 'Xilofonia demonstrativa', 'Texto de demonstração sobre xilofonia.', true, 'published', 999
+    from courses c join course_modules m on m.course_id = c.id order by c.sort_order, m.sort_order limit 1;
+insert into lessons (course_id, module_id, title, content_md, is_free_preview, status, sort_order)
+  select c.id, m.id, 'Zigurateria avançada', 'Conteúdo pago sobre zigurateria.', false, 'published', 1000
+    from courses c join course_modules m on m.course_id = c.id order by c.sort_order, m.sort_order limit 1;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.check(exists (select 1 from faq_items where question = 'Pergunta ativa teste'), 'faq ativa visível ao aluno');
+select pg_temp.check(not exists (select 1 from faq_items where question = 'Pergunta inativa teste'), 'faq inativa escondida do aluno');
+do $$ begin update faq_items set answer = 'x' where question = 'Pergunta ativa teste';
+  if found then raise exception 'FALHOU: aluno editou faq'; end if; raise notice 'ok - aluno não edita faq';
+exception when insufficient_privilege then raise notice 'ok - aluno não edita faq'; end $$;
+select consume_ai_question(); select consume_ai_question();
+select pg_temp.check(ai_questions_status()->>'used' = '2' and ai_questions_status()->>'limit' = '10', 'consumo conta perguntas');
+reset role;
+update ai_usage set questions = 10 where user_id = '00000000-0000-0000-0000-0000000000a1';
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+do $$ begin perform consume_ai_question(); raise exception 'FALHOU: passou do limite';
+exception when others then
+  if sqlerrm like 'PLAN_LIMIT:limit.ai_questions_per_month%' then raise notice 'ok - limite do gratuito bloqueia a 11ª';
+  else raise; end if; end $$;
+-- duas perguntas ao mesmo tempo com 9 de 10
+reset role;
+update ai_usage set questions = 9 where user_id = '00000000-0000-0000-0000-0000000000a1';
+select dblink_connect('outra_aba_ia', 'dbname=' || current_database() || ' host=/tmp port=' || current_setting('port') || ' user=postgres');
+select dblink_exec('outra_aba_ia', 'set role authenticated');
+select * from dblink('outra_aba_ia', $$select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false)$$) as t(x text);
+begin;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select consume_ai_question();
+select dblink_send_query('outra_aba_ia', $$select coalesce((select consume_ai_question())::text, 'x')$$);
+select pg_sleep(1);
+commit;
+reset role;
+select set_config('test.ia_outra', coalesce((select r from dblink_get_result('outra_aba_ia', false) as t(r text)), 'erro'), false);
+select dblink_disconnect('outra_aba_ia');
+select pg_temp.check((select questions from ai_usage where user_id = '00000000-0000-0000-0000-0000000000a1') = 10, 'perguntas simultâneas no limite');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.check(ai_questions_status()->>'limit' is null, 'equipe sem limite');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.check((select count(*) from ai_usage where user_id = '00000000-0000-0000-0000-0000000000a1') = 0, 'ai_usage é privado');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.check((select count(*) from search_lessons('como funciona a xilofonia?')) >= 1, 'busca encontra aula de demonstração');
+select pg_temp.check((select count(*) from search_lessons('zigurateria')) = 0, 'gratuito não recebe aula paga na busca');
+select pg_temp.check((select count(*) from search_lessons('')) = 0 and (select count(*) from search_lessons('oi a o')) = 0, 'busca sem termos não falha');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.check((select count(*) from search_lessons('zigurateria')) >= 1, 'equipe recebe aula paga na busca');
+reset role;
+select pg_temp.check(not has_function_privilege('anon', 'public.consume_ai_question()', 'execute'), 'anon não consome');
+select set_config('request.jwt.claim.sub', '', false);
+
 select 'TODOS OS TESTES PASSARAM' as resultado;
