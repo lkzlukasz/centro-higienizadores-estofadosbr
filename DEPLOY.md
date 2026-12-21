@@ -78,7 +78,18 @@ Como funciona: o aluno confirma o e-mail da conta Mercado Pago, cadastra o cart�
 
 **Stripe (alternativa):** defina `provider` = `stripe` e as variáveis `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` e `APP_SUPABASE_SERVICE_KEY`; webhook em `/api/stripe/webhook` com `checkout.session.completed` e `customer.subscription.*`; ative o *Customer portal*.
 
-## 8. Verificação final
+## 8. Assistente com IA (botão no canto da tela)
+1. Crie uma conta em **console.anthropic.com**, adicione créditos e crie uma chave em **API Keys**.
+2. Na Vercel → **Settings → Environment Variables**, cadastre `ANTHROPIC_API_KEY` com a chave (marque **Production** e **Sensitive**). Nunca use `NEXT_PUBLIC_` nem cole a chave no chat.
+3. Refaça o deploy (**Deployments → ⋯ → Redeploy**).
+
+Sem a chave, o botão mostra só as dúvidas frequentes e avisa que a IA ainda não está ativa.
+- Modelo: Claude Haiku 5.5, esforço baixo. Custo aproximado: R$ 0,01 por pergunta (cada pergunta leva o guia da plataforma e até 4 trechos da apostila).
+- Limites por mês: **Admin → Planos e limites → "Perguntas à IA por mês"** (padrão: Gratuito 10, Profissional 100; equipe sem limite). As dúvidas frequentes não contam.
+- Dúvidas frequentes: **Admin → Assistente**.
+- O guia que a IA usa sobre as telas fica em `src/lib/assistant-guide.ts`; atualize quando uma tela mudar.
+
+## 9. Verificação final
 - `npm run typecheck && npm run lint && npm test && npm run build`
 - Abrir o site no celular e no computador; cadastrar uma conta, confirmar e-mail, criar um orçamento, um lançamento financeiro e um chamado.
 - Conferir que um usuário comum **não** acessa `/admin`.

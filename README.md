@@ -45,6 +45,11 @@ PGHOST=/tmp PGPORT=54329 PGUSER=postgres ./supabase/tests/run.sh
   - O webhook verificado chama `apply_gateway_subscription` (só `service_role`); o gatilho `subscriptions_sync` libera o plano em `active`/`trialing` e devolve ao plano padrão em `canceled`/`expired`.
 - Sem as chaves configuradas, "Quero assinar" abre um chamado (*Assinaturas e pagamentos*) e a equipe libera o plano em **Admin → Usuários → Alterar plano**.
 
+## Assistente com IA
+- Botão flutuante em todas as telas logadas: **Dúvidas frequentes** (tabela `faq_items`, editada em **Admin → Assistente**) e **Perguntar** (Claude Haiku 5.5 pela rota `/api/assistente`, resposta em streaming).
+- A rota consome o limite mensal em `consume_ai_question` (recurso `limit.ai_questions_per_month`) e busca trechos da apostila em `search_lessons`, que respeita o RLS das aulas (plano gratuito recebe só aulas de demonstração).
+- A conversa fica só no navegador (`sessionStorage`) e é apagada ao sair. Chave `ANTHROPIC_API_KEY` só no servidor; configuração em [DEPLOY.md](DEPLOY.md#8-assistente-com-ia-botão-no-canto-da-tela).
+
 ## Suporte e avaliações
 - Chamados com número, histórico, anexos (bucket privado `ticket-attachments`, pasta `<usuário>/<chamado>/`) e status automáticos: resposta da equipe → *Aguardando resposta*; nova mensagem do aluno → *Aberto*.
 - Avaliações entram como *Em análise* e só aparecem depois de aprovadas em **Admin → Avaliações**. O público lê pela função `list_public_reviews`, que não expõe dados internos.
