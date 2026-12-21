@@ -187,10 +187,16 @@ function ServiceForm({ open, onClose, service, onSaved }: { open: boolean; onClo
       service_type: service.service_type, service_date: service.service_date, amount: service.amount, payment_method: service.payment_method ?? "pix",
       status: service.status, notes: service.notes ?? "",
       start_time: service.start_time ? shortTime(service.start_time) : "", duration_minutes: service.duration_minutes,
-      deposit: service.deposit_amount, deposit_method: "pix",
+      deposit: service.deposit_amount, deposit_method: "",
     } : { ...emptyForm, service_date: toISODate(new Date()) });
   }
   useEffect(() => { if (open) createClient().from("clients").select("*").order("name").then(({ data }) => setClients((data as Client[]) ?? [])); }, [open]);
+  // forma de pagamento real do sinal já lançado (para não sobrescrever com o padrão)
+  useEffect(() => {
+    if (!open || !service || service.deposit_amount <= 0) return;
+    createClient().from("financial_entries").select("payment_method").eq("deposit_service_id", service.id).maybeSingle()
+      .then(({ data }) => setForm((f) => ({ ...f, deposit_method: f.deposit_method || data?.payment_method || "pix" })));
+  }, [open, service]);
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: ["amount", "deposit", "duration_minutes"].includes(k) ? Number(e.target.value) : e.target.value }));
@@ -205,7 +211,8 @@ function ServiceForm({ open, onClose, service, onSaved }: { open: boolean; onClo
     if (!form.service_date) return toast.error("Informe a data.");
     if (!(form.amount >= 0)) return toast.error("Valor inválido.");
     if (!(form.deposit >= 0)) return toast.error("Valor de sinal inválido.");
-    if (form.deposit > form.amount) return toast.error("O sinal não pode ser maior que o valor do serviço.");
+    const depositChanged = form.deposit !== (service?.deposit_amount ?? 0);
+    if (depositChanged && form.deposit > form.amount) return toast.error("O sinal não pode ser maior que o valor do serviço.");
     setSaving(true);
     const payload = {
       client_id: form.client_id || null, client_name: form.client_name.trim(), client_phone: form.client_phone.trim() || null,
@@ -219,10 +226,16 @@ function ServiceForm({ open, onClose, service, onSaved }: { open: boolean; onClo
     if (res.error) { setSaving(false); return toast.error(friendlyError(res.error)); }
     let saved = { ...(res.data as Service), amount: Number(res.data.amount), deposit_amount: Number(res.data.deposit_amount) };
     let depositMsg = "";
-    if (form.deposit > 0 && form.deposit !== saved.deposit_amount && saved.status !== "canceled") {
-      const dep = await supabase.rpc("register_service_deposit", { p_service: saved.id, p_amount: form.deposit, p_method: form.deposit_method });
-      if (dep.error) toast.error(friendlyError(dep.error));
-      else { saved = { ...saved, deposit_amount: form.deposit }; depositMsg = ` Sinal de ${money(form.deposit)} lançado no financeiro.`; }
+    if (depositChanged && saved.status !== "canceled") {
+      const dep = await supabase.rpc("register_service_deposit", {
+        p_service: saved.id, p_amount: form.deposit, p_method: form.deposit_method || "pix", p_date: toISODate(new Date()),
+      });
+      if (dep.error) {
+        setSaving(false); onClose(); onSaved(saved, service?.status ?? null);
+        return toast.error(`${service ? "Serviço atualizado" : "Serviço registrado"}, mas o sinal não foi lançado: ${friendlyError(dep.error)}`);
+      }
+      saved = { ...saved, deposit_amount: form.deposit };
+      depositMsg = form.deposit > 0 ? ` Sinal de ${money(form.deposit)} lançado no financeiro.` : " Sinal removido do financeiro.";
     }
     setSaving(false);
     toast.success((service ? "Serviço atualizado." : "Serviço registrado.") + depositMsg);
@@ -256,7 +269,7 @@ function ServiceForm({ open, onClose, service, onSaved }: { open: boolean; onClo
         <div><label className="label">Status</label>
           <select className="input" value={form.status} onChange={set("status")}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></div>
         <div><label className="label">Sinal recebido (R$)</label><input type="number" min={0} step="0.01" className="input" value={form.deposit} onChange={set("deposit")} /></div>
-        <div><label className="label">Forma de pagamento do sinal</label><PaymentSelect value={form.deposit_method} onChange={(v) => setForm((f) => ({ ...f, deposit_method: v }))} /></div>
+        <div><label className="label">Forma de pagamento do sinal</label><PaymentSelect value={form.deposit_method || "pix"} onChange={(v) => setForm((f) => ({ ...f, deposit_method: v }))} /></div>
         <div className="sm:col-span-2"><label className="label">Observações</label><textarea rows={3} className="input" value={form.notes} onChange={set("notes")} /></div>
       </div>
     </Modal>

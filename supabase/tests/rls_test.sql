@@ -314,6 +314,35 @@ select resolve_service_deposit((select id from services where client_name='Cance
 select pg_temp.check((select count(*) from financial_entries where category='devolucao_sinal' and kind='expense' and amount=50
   and refund_service_id=(select id from services where client_name='Cancela')) = 1, 'devolução não duplica');
 select pg_temp.check((select count(*) from services_receivable() where client_name='Cancela') = 0, 'cancelado não entra no a receber');
+select pg_temp.check((select deposit_amount from services where client_name='Cancela') = 0, 'devolução zera o sinal do serviço');
+do $$ begin perform register_service_deposit((select id from services where client_name='Cancela'), 10, 'pix');
+  raise exception 'FALHOU: sinal novo após devolução aceito';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - sinal devolvido não é registrado de novo'; end $$;
+update services set status='scheduled' where client_name='Cancela';
+select pg_temp.check((select balance from services_receivable() where client_name='Cancela') = 200, 'sinal devolvido não conta como pago ao reativar');
+update services set status='completed' where client_name='Cancela';
+select pg_temp.check((select amount from financial_entries where id = register_service_income((select id from services where client_name='Cancela'))) = 200, 'reativado e concluído lança o valor cheio');
+insert into services (client_name, service_type, service_date, start_time, amount) values ('Espelho','Sofá','2027-01-14','10:00',100);
+select register_service_deposit((select id from services where client_name='Espelho'), 30, 'pix', '2027-01-10');
+select pg_temp.check((select entry_date from financial_entries where deposit_service_id=(select id from services where client_name='Espelho')) = '2027-01-10', 'sinal usa a data informada');
+update financial_entries set amount = 20 where deposit_service_id=(select id from services where client_name='Espelho');
+select pg_temp.check((select deposit_amount from services where client_name='Espelho') = 20, 'sinal editado no financeiro atualiza o serviço');
+do $$ begin update financial_entries set kind='expense', category='combustivel' where deposit_service_id=(select id from services where client_name='Espelho');
+  raise exception 'FALHOU: sinal virou saída';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - lançamento de sinal não muda de tipo'; end $$;
+delete from financial_entries where deposit_service_id=(select id from services where client_name='Espelho');
+select pg_temp.check((select deposit_amount from services where client_name='Espelho') = 0, 'sinal excluído no financeiro zera o serviço');
+select register_service_deposit((select id from services where client_name='Espelho'), 40, 'dinheiro');
+select pg_temp.check((select entry_date from financial_entries where deposit_service_id=(select id from services where client_name='Espelho')) = local_today(), 'sinal sem data usa a data de Brasília');
+select register_service_deposit((select id from services where client_name='Espelho'), 0, null);
+select pg_temp.check((select count(*) from financial_entries where deposit_service_id=(select id from services where client_name='Espelho')) = 0
+  and (select deposit_amount from services where client_name='Espelho') = 0, 'sinal zero remove o sinal');
+select pg_temp.check(local_today() = (now() at time zone 'America/Sao_Paulo')::date, 'data local é a de Brasília');
+insert into services (client_name, service_type, service_date, amount) values ('Reduzido','Sofá','2027-01-15',100);
+select register_service_deposit((select id from services where client_name='Reduzido'), 80, 'pix');
+update services set amount = 50, status = 'completed' where client_name='Reduzido';
+select pg_temp.check(register_service_income((select id from services where client_name='Reduzido')) is null
+  and (select count(*) from services_receivable() where client_name='Reduzido') = 0, 'valor reduzido abaixo do sinal não lança receita');
 reset role;
 select set_config('test.svc_ana', (select id::text from services where client_name='Ana'), false);
 select set_config('test.svc_sem', (select id::text from services where client_name='Sem Hora'), false);
@@ -329,6 +358,10 @@ exception when insufficient_privilege then raise notice 'ok - receita não liga 
 do $$ begin perform register_service_deposit(current_setting('test.svc_sem')::uuid, 10, 'pix');
   raise exception 'FALHOU: registrou sinal em serviço de outro usuário';
 exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - sinal não vai para serviço de outro usuário'; end $$;
+do $$ begin insert into financial_entries (kind, category, description, amount, refund_service_id)
+    values ('expense','devolucao_sinal','devolução alheia',10, current_setting('test.svc_ana')::uuid);
+  raise exception 'FALHOU: ligou devolução a serviço de outro usuário';
+exception when insufficient_privilege then raise notice 'ok - devolução não liga a serviço de outro usuário'; end $$;
 select pg_temp.check((select count(*) from services_receivable()) = 0, 'a receber mostra só os próprios serviços');
 reset role;
 select set_config('request.jwt.claim.sub', '', false);

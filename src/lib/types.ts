@@ -42,6 +42,8 @@ export interface FinancialEntry {
   payment_method: string | null;
   notes: string | null;
   service_id: string | null;
+  deposit_service_id?: string | null;
+  refund_service_id?: string | null;
   created_at: string;
 }
 

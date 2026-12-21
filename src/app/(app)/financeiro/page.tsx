@@ -161,7 +161,7 @@ function Finance() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-navy-900">{e.description}</p>
                     <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500">{dateBR(e.entry_date)} · {catLabel[e.category]}{e.payment_method && ` · ${PAYMENT_METHODS[e.payment_method]}`}
-                      {e.service_id && <Badge tone="blue">Serviço</Badge>}</p>
+                      {e.service_id && <Badge tone="blue">Serviço</Badge>}{e.deposit_service_id && <Badge tone="brand">Sinal</Badge>}{e.refund_service_id && <Badge tone="red">Devolução</Badge>}</p>
                   </div>
                   <p className={cn("text-sm font-semibold tabular-nums", e.kind === "income" ? "text-emerald-700" : "text-rose-700")}>{e.kind === "income" ? "+" : "−"} {money(e.amount)}</p>
                   <button className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" title="Editar" onClick={() => { setEditing(e); setFormKind(e.kind); }}><Pencil className="size-4" /></button>
@@ -208,19 +208,20 @@ function EntryForm({ kind, entry, cats, onClose, onSaved }: { kind: "income" | "
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const isIncome = form.kind === "income";
+  const linked = !!(entry?.service_id || entry?.deposit_service_id || entry?.refund_service_id);
   return (
     <Modal open={!!kind} onClose={onClose} title={entry ? "Editar lançamento" : isIncome ? "Nova entrada" : "Nova saída"}
       footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button onClick={save} loading={saving}>Salvar</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2 flex gap-1 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
           {(["income", "expense"] as const).map((k) => (
-            <button key={k} type="button" disabled={!!entry?.service_id} onClick={() => setForm((f) => ({ ...f, kind: k, category: k === "income" ? "servico" : "produtos_quimicos" }))}
+            <button key={k} type="button" disabled={linked} onClick={() => setForm((f) => ({ ...f, kind: k, category: k === "income" ? "servico" : "produtos_quimicos" }))}
               className={cn("flex-1 rounded-lg py-2", form.kind === k ? (k === "income" ? "bg-emerald-600 text-white" : "bg-rose-600 text-white") : "text-slate-500")}>{k === "income" ? "Entrada" : "Saída"}</button>
           ))}
         </div>
         <div className="sm:col-span-2"><label className="label">Descrição *</label><input className="input" value={form.description} onChange={set("description")} placeholder={isIncome ? "Ex.: Higienização sofá - Maria" : "Ex.: Galão de flotador 5L"} /></div>
         <div><label className="label">Categoria</label>
-          <select className="input" value={form.category} onChange={set("category")}>{cats.filter((c) => c.kind === form.kind).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select></div>
+          <select className="input" value={form.category} onChange={set("category")} disabled={!!entry?.deposit_service_id || !!entry?.refund_service_id}>{cats.filter((c) => c.kind === form.kind).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select></div>
         <div><label className="label">Valor (R$) *</label><input className="input" inputMode="decimal" value={form.amount} onChange={set("amount")} placeholder="0,00" /></div>
         <div><label className="label">Data *</label><input type="date" className="input" value={form.entry_date} onChange={set("entry_date")} /></div>
         <div><label className="label">Forma de pagamento</label>
