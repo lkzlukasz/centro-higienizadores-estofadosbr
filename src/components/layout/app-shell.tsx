@@ -3,8 +3,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Lock, LogOut, Menu, X } from "lucide-react";
+import { AssistantWidget } from "@/components/assistant/assistant-widget";
 import { Logo } from "@/components/logo";
 import { useSession } from "@/components/session-provider";
+import { storageKey } from "@/lib/assistant";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 import { ADMIN_NAV, NAV, type NavItem } from "./nav";
@@ -41,6 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+      <AssistantWidget />
     </div>
   );
 }
@@ -80,6 +83,7 @@ function SidebarFooter() {
   const [busy, setBusy] = useState(false);
   async function signOut() {
     setBusy(true);
+    try { sessionStorage.removeItem(storageKey(profile.id)); } catch { /* armazenamento indisponível */ }
     await createClient().auth.signOut();
     router.replace("/login");
     router.refresh();

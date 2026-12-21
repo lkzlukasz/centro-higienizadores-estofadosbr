@@ -10,6 +10,7 @@ const ALL = [
   { href: "/admin/produtos", label: "Produtos", roles: ["admin"] },
   { href: "/admin/avaliacoes", label: "Avaliações", roles: ["admin", "support"] },
   { href: "/admin/tickets", label: "Tickets", roles: ["admin", "support"] },
+  { href: "/admin/assistente", label: "Assistente", roles: ["admin"] },
   { href: "/admin/configuracoes", label: "Configurações", roles: ["admin"] },
 ];
 
