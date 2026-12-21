@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ArrowDownRight, ArrowUpRight, Calculator, CircleDollarSign, FileText, Plus, Receipt, TrendingUp, Wallet, Wrench,
+  ArrowDownRight, ArrowUpRight, Calculator, CalendarDays, CircleDollarSign, HandCoins, FileText, Plus, Receipt, TrendingUp, Wallet, Wrench,
 } from "lucide-react";
 import { BalanceChart, RevenueChart, ServicesChart, type MonthPoint } from "@/components/charts/finance-charts";
 import { FeatureGate } from "@/components/feature-gate";
@@ -12,10 +12,14 @@ import { Button } from "@/components/ui/button";
 import { Alert, EmptyState, PageHeader, StatCard } from "@/components/ui/misc";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/errors";
-import { dateBR, money, num } from "@/lib/format";
+import { dateBR, money, num, toISODate } from "@/lib/format";
+import { addMinutes, shortTime } from "@/lib/agenda";
 import { periodRange, PERIOD_LABELS, type PeriodKey } from "@/lib/period";
 import type { FinancialEntry } from "@/lib/types";
 import { cn } from "@/lib/cn";
+
+interface TodayService { id: string; client_name: string; service_type: string; start_time: string | null; duration_minutes: number; status: string }
+interface Receivable { id: string; balance: number }
 
 interface Summary {
   balance_all: number; income: number; expense: number; month_revenue: number;
@@ -27,13 +31,16 @@ export default function DashboardPage() {
 }
 
 function Dashboard() {
-  const { profile } = useSession();
+  const { profile, has } = useSession();
+  const withServices = has("module.services");
   const [period, setPeriod] = useState<PeriodKey>("month");
   const [custom, setCustom] = useState(periodRange("30d"));
   const range = useMemo(() => periodRange(period, custom), [period, custom]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [series, setSeries] = useState<MonthPoint[]>([]);
   const [latest, setLatest] = useState<FinancialEntry[]>([]);
+  const [today, setToday] = useState<TodayService[]>([]);
+  const [receivable, setReceivable] = useState<Receivable[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,13 +52,20 @@ function Dashboard() {
       supabase.rpc("finance_monthly_series", { p_months: 12 }),
       supabase.from("financial_entries").select("*").order("entry_date", { ascending: false }).order("created_at", { ascending: false }).limit(8),
     ]);
-    const err = s.error || m.error || l.error;
+    const [t, r] = withServices ? await Promise.all([
+      supabase.from("services").select("id, client_name, service_type, start_time, duration_minutes, status")
+        .eq("service_date", toISODate(new Date())).neq("status", "canceled").order("start_time", { nullsFirst: false }),
+      supabase.rpc("services_receivable"),
+    ]) : [null, null];
+    setToday((t?.data as TodayService[]) ?? []);
+    setReceivable(((r?.data as Receivable[]) ?? []).map((x) => ({ ...x, balance: Number(x.balance) })));
+    const err = s.error || m.error || l.error || t?.error || r?.error;
     if (err) setError(friendlyError(err));
     setSummary((s.data as Summary) ?? null);
     setSeries(((m.data as MonthPoint[]) ?? []).map((p) => ({ ...p, income: Number(p.income), expense: Number(p.expense), services: Number(p.services), service_revenue: Number(p.service_revenue) })));
     setLatest((l.data as FinancialEntry[]) ?? []);
     setLoading(false);
-  }, [range.start, range.end]);
+  }, [range.start, range.end, withServices]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -88,6 +102,40 @@ function Dashboard() {
         <StatCard loading={loading} label="Taxa de aprovação" icon={FileText} tone="green"
           value={summary && summary.quotes_count > 0 ? `${num((summary.quotes_approved / summary.quotes_count) * 100, 0)}%` : "—"} hint="Orçamentos aprovados" />
       </div>
+
+      {withServices && (
+        <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          <section className="card xl:col-span-2">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+              <h2 className="flex items-center gap-2 font-bold text-navy-900"><CalendarDays className="size-[18px] text-brand-500" />Agenda de hoje</h2>
+              <Link href="/agenda" className="text-sm font-semibold text-brand-600 hover:underline">Ver agenda</Link>
+            </div>
+            {loading ? <div className="space-y-2 p-5">{[0, 1].map((i) => <div key={i} className="skeleton h-10" />)}</div>
+              : today.length === 0 ? <p className="px-5 py-6 text-sm text-slate-500">Nenhum serviço marcado para hoje.</p>
+              : (
+                <ul className="divide-y divide-slate-100">
+                  {today.slice(0, 5).map((s) => (
+                    <li key={s.id} className="flex items-center gap-3 px-5 py-3">
+                      <span className="w-24 shrink-0 text-sm font-semibold tabular-nums text-navy-900">
+                        {s.start_time ? `${shortTime(s.start_time)}–${addMinutes(s.start_time, s.duration_minutes)}` : "Sem horário"}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-navy-900">{s.client_name}</p>
+                        <p className="truncate text-xs text-slate-500">{s.service_type}</p>
+                      </div>
+                      {s.status === "in_progress" && <span className="text-xs font-semibold text-sky-600">Em andamento</span>}
+                      {s.status === "completed" && <span className="text-xs font-semibold text-emerald-600">Concluído</span>}
+                    </li>
+                  ))}
+                  {today.length > 5 && <li className="px-5 py-2 text-xs text-slate-500">+{today.length - 5} serviço(s) hoje</li>}
+                </ul>
+              )}
+          </section>
+          <StatCard loading={loading} label="A receber" icon={HandCoins} tone="brand"
+            value={money(receivable.reduce((n, x) => n + x.balance, 0))}
+            hint={receivable.length ? `${receivable.length} serviço(s) com saldo em aberto` : "Nenhum saldo em aberto"} />
+        </div>
+      )}
 
       {!loading && !hasData ? (
         <div className="card mt-6">
