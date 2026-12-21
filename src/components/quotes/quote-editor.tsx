@@ -4,14 +4,15 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
-  ArrowLeft, Check, FileDown, Lock, MessageCircle, Plus, Save, ThumbsDown, Trash2, UserPlus, Wrench, X,
+  ArrowLeft, CalendarCheck, Check, FileDown, Lock, MessageCircle, Plus, Save, ThumbsDown, Trash2, UserPlus, Wrench, X,
 } from "lucide-react";
 import { ClientFormModal, type Client } from "./client-form";
+import { ScheduleDialog } from "@/components/agenda/schedule-dialog";
 import { usePricing } from "./use-pricing";
 import { useSession } from "@/components/session-provider";
 import { Button } from "@/components/ui/button";
 import { Alert, Badge, PageHeader } from "@/components/ui/misc";
-import { ConfirmDialog, Modal } from "@/components/ui/modal";
+import { ConfirmDialog } from "@/components/ui/modal";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/errors";
 import { money, toISODate } from "@/lib/format";
@@ -212,7 +213,7 @@ export function QuoteEditor({ id }: { id?: string }) {
             : <Link href="/planos"><Button size="sm" variant="secondary"><Lock className="size-3.5" />WhatsApp</Button></Link>}
           {!locked && saved.status !== "approved" && <Button size="sm" variant="secondary" onClick={() => setStatus("approved")}><Check className="size-4 text-emerald-600" />Aprovado</Button>}
           {!locked && saved.status !== "rejected" && <Button size="sm" variant="secondary" onClick={() => setStatus("rejected")}><ThumbsDown className="size-4 text-rose-600" />Recusado</Button>}
-          {saved.status === "approved" && <Button size="sm" onClick={() => (dirty ? toast.info("Salve as alterações primeiro.") : setConvertOpen(true))}><Wrench className="size-4" />Transformar em serviço</Button>}
+          {saved.status === "approved" && <Button size="sm" onClick={() => (dirty ? toast.info("Salve as alterações primeiro.") : setConvertOpen(true))}><CalendarCheck className="size-4" />Agendar serviço</Button>}
           {locked && <Link href="/servicos"><Button size="sm" variant="navy"><Wrench className="size-4" />Ver serviço</Button></Link>}
           {!locked && <Button size="sm" variant="ghost" onClick={() => setDeleteOpen(true)} title="Excluir"><Trash2 className="size-4 text-rose-600" /></Button>}
         </div>
@@ -344,50 +345,10 @@ export function QuoteEditor({ id }: { id?: string }) {
       </div>
 
       <ClientFormModal open={clientModal} onClose={() => setClientModal(false)} onSaved={(c) => { setClients((l) => [...l, c].sort((a, b) => a.name.localeCompare(b.name))); pickClient(c.id); setClient({ name: c.name, phone: c.phone ?? "", address: [c.address, c.city].filter(Boolean).join(" - ") }); }} />
-      {saved && <ConvertDialog open={convertOpen} onClose={() => setConvertOpen(false)} quote={saved} />}
+      {saved && <ScheduleDialog open={convertOpen} onClose={() => setConvertOpen(false)} quote={saved}
+        units={items.reduce((n, i) => n + (Number(i.quantity) || 0), 0)} />}
       <ConfirmDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={remove} danger confirmLabel="Excluir"
         title="Excluir orçamento" message={`Excluir o orçamento nº ${saved?.number}? Esta ação não pode ser desfeita.`} />
     </>
-  );
-}
-
-function ConvertDialog({ open, onClose, quote }: { open: boolean; onClose: () => void; quote: QuoteRow }) {
-  const router = useRouter();
-  const [date, setDate] = useState(toISODate(new Date()));
-  const [done, setDone] = useState(false);
-  const [payment, setPayment] = useState("pix");
-  const [busy, setBusy] = useState(false);
-
-  async function convert() {
-    setBusy(true);
-    const supabase = createClient();
-    const { data: serviceId, error } = await supabase.rpc("convert_quote_to_service", { p_quote: quote.id, p_date: date });
-    if (error) { setBusy(false); return toast.error(friendlyError(error)); }
-    if (done) {
-      const up = await supabase.from("services").update({ status: "completed", payment_method: payment }).eq("id", serviceId);
-      if (up.error) { setBusy(false); return toast.error(friendlyError(up.error)); }
-      const inc = await supabase.rpc("register_service_income", { p_service: serviceId });
-      if (inc.error) { setBusy(false); return toast.error(friendlyError(inc.error)); }
-      toast.success("Serviço registrado e receita lançada no financeiro.");
-    } else toast.success("Serviço agendado a partir do orçamento.");
-    setBusy(false);
-    router.push("/servicos");
-  }
-
-  return (
-    <Modal open={open} onClose={onClose} title="Transformar em serviço" size="sm"
-      footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button onClick={convert} loading={busy}>Confirmar</Button></>}>
-      <div className="space-y-4 text-sm">
-        <p className="text-slate-600">Será criado um serviço para <b>{quote.client_name}</b> no valor de <b>{money(quote.total)}</b>.</p>
-        <div><label className="label">Data do serviço</label><input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></div>
-        <label className="flex items-start gap-2.5"><input type="checkbox" className="mt-0.5 size-4 accent-brand-500" checked={done} onChange={(e) => setDone(e.target.checked)} />
-          <span>O serviço já foi realizado: marcar como concluído e lançar a receita no financeiro.</span></label>
-        {done && <div><label className="label">Forma de pagamento</label>
-          <select className="input" value={payment} onChange={(e) => setPayment(e.target.value)}>
-            <option value="pix">Pix</option><option value="dinheiro">Dinheiro</option><option value="cartao_credito">Cartão de crédito</option>
-            <option value="cartao_debito">Cartão de débito</option><option value="transferencia">Transferência</option><option value="boleto">Boleto</option><option value="outro">Outro</option>
-          </select></div>}
-      </div>
-    </Modal>
   );
 }
