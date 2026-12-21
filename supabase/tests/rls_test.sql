@@ -270,4 +270,66 @@ select apply_gateway_subscription('stripe', '00000000-0000-0000-0000-0000000000f
 reset role;
 select pg_temp.check((select plan_id from profiles where id='00000000-0000-0000-0000-0000000000f1') = (select id from plans where slug='gratuito'), 'assinatura cancelada volta ao plano gratuito');
 select set_config('request.jwt.claim.sub', '', false);
+-- ===== Agenda
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d1', 'agenda@teste.local');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
+insert into quotes (client_name, client_phone, travel_fee, status) values ('Ana', '11988887777', 300, 'approved');
+select schedule_quote((select id from quotes where client_name='Ana'), '2027-01-11', '09:00', 120, 60, 'pix');
+select pg_temp.check((select start_time='09:00' and duration_minutes=120 and deposit_amount=60 and amount=300 and status='scheduled' from services where client_name='Ana')
+  and (select count(*) from financial_entries where category='sinal' and kind='income' and amount=60 and payment_method='pix'
+         and deposit_service_id=(select id from services where client_name='Ana')) = 1, 'agendar orçamento cria serviço com horário');
+select pg_temp.check(schedule_quote((select id from quotes where client_name='Ana'), '2027-01-11', '09:00', 120, 60, 'pix') = (select id from services where client_name='Ana')
+  and (select count(*) from financial_entries where category='sinal') = 1 and (select count(*) from services) = 1, 'agendar duas vezes não duplica');
+select pg_temp.check((select count(*) from service_conflicts('2027-01-11','10:30',60)) = 1, 'conflito detectado');
+select pg_temp.check((select count(*) from service_conflicts('2027-01-11','11:00',60)) = 0, 'horário encostado não conflita');
+select pg_temp.check((select count(*) from service_conflicts('2027-01-11','09:30',60,(select id from services where client_name='Ana'))) = 0, 'remarcar ignora o próprio serviço');
+insert into services (client_name, service_type, service_date, amount) values ('Sem Hora','Sofá','2027-01-11',100);
+select pg_temp.check((select count(*) from service_conflicts('2027-01-11','07:00',720) where client_name='Sem Hora') = 0, 'serviço sem horário não conflita');
+select pg_temp.check((select paid=60 and balance=240 from services_receivable() where client_name='Ana'), 'a receber');
+do $$ begin perform register_service_deposit((select id from services where client_name='Ana'), 1000, 'pix');
+  raise exception 'FALHOU: sinal maior que o valor aceito';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - sinal maior que o valor é recusado'; end $$;
+update services set status='completed', payment_method='pix' where client_name='Ana';
+select register_service_income((select id from services where client_name='Ana'));
+select register_service_income((select id from services where client_name='Ana'));
+select pg_temp.check((select count(*) = 1 and min(amount) = 240 and bool_and(description like '%(saldo)') from financial_entries
+  where service_id=(select id from services where client_name='Ana')), 'conclusão lança só o saldo');
+select pg_temp.check((select count(*) from services_receivable() where client_name='Ana') = 0, 'serviço quitado sai do a receber');
+insert into services (client_name, service_type, service_date, start_time, amount) values ('Quitado','Sofá','2027-01-12','10:00',100);
+select register_service_deposit((select id from services where client_name='Quitado'), 100, 'pix');
+update services set status='completed' where client_name='Quitado';
+select pg_temp.check(register_service_income((select id from services where client_name='Quitado')) is null
+  and (select count(*) from financial_entries where service_id=(select id from services where client_name='Quitado')) = 0, 'saldo zero não lança receita');
+insert into services (client_name, service_type, service_date, start_time, amount) values ('Cancela','Sofá','2027-01-13','10:00',200);
+select register_service_deposit((select id from services where client_name='Cancela'), 50, 'pix');
+do $$ begin perform resolve_service_deposit((select id from services where client_name='Cancela'), 'refund');
+  raise exception 'FALHOU: devolveu sinal de serviço não cancelado';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - devolução só para serviço cancelado'; end $$;
+update services set status='canceled' where client_name='Cancela';
+select pg_temp.check(resolve_service_deposit((select id from services where client_name='Cancela'), 'keep') is null
+  and (select count(*) from financial_entries where category='devolucao_sinal') = 0, 'manter o sinal não lança nada');
+select resolve_service_deposit((select id from services where client_name='Cancela'), 'refund');
+select resolve_service_deposit((select id from services where client_name='Cancela'), 'refund');
+select pg_temp.check((select count(*) from financial_entries where category='devolucao_sinal' and kind='expense' and amount=50
+  and refund_service_id=(select id from services where client_name='Cancela')) = 1, 'devolução não duplica');
+select pg_temp.check((select count(*) from services_receivable() where client_name='Cancela') = 0, 'cancelado não entra no a receber');
+reset role;
+select set_config('test.svc_ana', (select id::text from services where client_name='Ana'), false);
+select set_config('test.svc_sem', (select id::text from services where client_name='Sem Hora'), false);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+do $$ begin insert into financial_entries (kind, category, description, amount, deposit_service_id)
+    values ('income','sinal','sinal alheio',10, current_setting('test.svc_ana')::uuid);
+  raise exception 'FALHOU: ligou lançamento a serviço de outro usuário';
+exception when insufficient_privilege then raise notice 'ok - lançamento não liga a serviço de outro usuário'; end $$;
+do $$ begin insert into financial_entries (kind, category, description, amount, service_id)
+    values ('income','servico','receita alheia',10, current_setting('test.svc_sem')::uuid);
+  raise exception 'FALHOU: ligou receita a serviço de outro usuário';
+exception when insufficient_privilege then raise notice 'ok - receita não liga a serviço de outro usuário'; end $$;
+do $$ begin perform register_service_deposit(current_setting('test.svc_sem')::uuid, 10, 'pix');
+  raise exception 'FALHOU: registrou sinal em serviço de outro usuário';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok - sinal não vai para serviço de outro usuário'; end $$;
+select pg_temp.check((select count(*) from services_receivable()) = 0, 'a receber mostra só os próprios serviços');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
 select 'TODOS OS TESTES PASSARAM' as resultado;
