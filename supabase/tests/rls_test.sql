@@ -393,4 +393,26 @@ select pg_temp.check((select coalesce(sum(amount), 0) from financial_entries
   where service_id = current_setting('test.svc_corrida')::uuid or deposit_service_id = current_setting('test.svc_corrida')::uuid) = 100,
   'sinal e conclusão ao mesmo tempo não duplicam a receita');
 select set_config('request.jwt.claim.sub', '', false);
+-- ===== Exclusão da equipe no banco com as chaves originais (sem a 0010)
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+alter table subscriptions drop constraint subscriptions_created_by_fkey,
+  add constraint subscriptions_created_by_fkey foreign key (created_by) references profiles(id);
+alter table reviews drop constraint reviews_reviewed_by_fkey,
+  add constraint reviews_reviewed_by_fkey foreign key (reviewed_by) references profiles(id);
+alter table ticket_messages drop constraint ticket_messages_author_id_fkey,
+  add constraint ticket_messages_author_id_fkey foreign key (author_id) references profiles(id) on delete cascade;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000e2', 'equipe-temp2@teste.invalid');
+update profiles set role = 'support' where id = '00000000-0000-0000-0000-0000000000e2';
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e2');
+insert into ticket_messages (ticket_id, body) select id, 'Resposta antiga da equipe' from tickets where subject='Erro no PDF';
+update reviews set status = 'rejected', rejection_reason = 'teste2' where id = (select id from reviews limit 1);
+reset role;
+update subscriptions set created_by = '00000000-0000-0000-0000-0000000000e2' where id = (select id from subscriptions limit 1);
+select set_config('request.jwt.claim.sub', '', false);
+delete from auth.users where id = '00000000-0000-0000-0000-0000000000e2';
+select pg_temp.check(not exists (select 1 from profiles where id = '00000000-0000-0000-0000-0000000000e2'), 'equipe excluída mesmo com as chaves originais');
+select pg_temp.check(exists (select 1 from ticket_messages where body = 'Resposta antiga da equipe' and author_id is null), 'resposta da equipe sobrevive com as chaves originais');
+select pg_temp.check(exists (select 1 from reviews where rejection_reason = 'teste2' and reviewed_by is null), 'moderação sobrevive com as chaves originais');
+
 select 'TODOS OS TESTES PASSARAM' as resultado;

@@ -83,3 +83,15 @@ export function whatsappConfirmUrl(
   const text = `Olá, ${p.client}! Confirmando a higienização em ${d}/${m}/${y}${p.time ? ` às ${shortTime(p.time)}` : ""}. Qualquer imprevisto, me avise por aqui.`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
+
+/** Faixa de horas da grade da semana: 07:00–20:00, ampliada para caber serviços mais cedo ou mais tarde. */
+export function gridRange(items: { start_time: string | null; duration_minutes: number }[]): { startH: number; endH: number } {
+  let startH = 7, endH = 20;
+  for (const it of items) {
+    if (!it.start_time) continue;
+    const a = toMinutes(it.start_time);
+    startH = Math.min(startH, Math.floor(a / 60));
+    endH = Math.max(endH, Math.min(24, Math.ceil((a + it.duration_minutes) / 60)));
+  }
+  return { startH, endH };
+}

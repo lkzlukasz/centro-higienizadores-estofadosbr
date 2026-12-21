@@ -58,7 +58,7 @@ export function ScheduleDialog({ open, onClose, quote, units }: {
     if (up.error) return toast.error(friendlyError(up.error));
     const inc = await supabase.rpc("register_service_income", { p_service: serviceId });
     if (inc.error) return toast.error(friendlyError(inc.error));
-    toast.success("Serviço registrado e receita lançada no financeiro.");
+    toast.success(inc.data === null ? "Serviço registrado. Nada a lançar: o valor já foi recebido." : "Serviço registrado e receita lançada no financeiro.");
     router.push("/servicos");
   }
 

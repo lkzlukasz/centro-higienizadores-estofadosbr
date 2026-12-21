@@ -47,16 +47,14 @@ function Dashboard() {
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     const supabase = createClient();
-    const [s, m, l] = await Promise.all([
+    const [s, m, l, t, r] = await Promise.all([
       supabase.rpc("dashboard_summary", { p_start: range.start, p_end: range.end }),
       supabase.rpc("finance_monthly_series", { p_months: 12 }),
       supabase.from("financial_entries").select("*").order("entry_date", { ascending: false }).order("created_at", { ascending: false }).limit(8),
+      withServices ? supabase.from("services").select("id, client_name, service_type, start_time, duration_minutes, status")
+        .eq("service_date", toISODate(new Date())).neq("status", "canceled").order("start_time", { nullsFirst: false }) : null,
+      withServices ? supabase.rpc("services_receivable") : null,
     ]);
-    const [t, r] = withServices ? await Promise.all([
-      supabase.from("services").select("id, client_name, service_type, start_time, duration_minutes, status")
-        .eq("service_date", toISODate(new Date())).neq("status", "canceled").order("start_time", { nullsFirst: false }),
-      supabase.rpc("services_receivable"),
-    ]) : [null, null];
     setToday((t?.data as TodayService[]) ?? []);
     setReceivable(((r?.data as Receivable[]) ?? []).map((x) => ({ ...x, balance: Number(x.balance) })));
     const err = s.error || m.error || l.error || t?.error || r?.error;
@@ -131,9 +129,11 @@ function Dashboard() {
                 </ul>
               )}
           </section>
-          <StatCard loading={loading} label="A receber" icon={HandCoins} tone="brand"
-            value={money(receivable.reduce((n, x) => n + x.balance, 0))}
-            hint={receivable.length ? `${receivable.length} serviço(s) com saldo em aberto` : "Nenhum saldo em aberto"} />
+          <Link href="/servicos?receber=1" className="block rounded-2xl transition hover:-translate-y-0.5 hover:shadow-md" title="Ver serviços com saldo a receber">
+            <StatCard loading={loading} label="A receber" icon={HandCoins} tone="brand"
+              value={money(receivable.reduce((n, x) => n + x.balance, 0))}
+              hint={receivable.length ? `${receivable.length} serviço(s) com saldo em aberto · ver lista` : "Nenhum saldo em aberto"} />
+          </Link>
         </div>
       )}
 

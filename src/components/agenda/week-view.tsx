@@ -1,10 +1,9 @@
 "use client";
 import { cn } from "@/lib/cn";
-import { addMinutes, shortTime, toMinutes } from "@/lib/agenda";
+import { addMinutes, gridRange, shortTime, toMinutes } from "@/lib/agenda";
 import { AGENDA_STATUS, dayLabel, type AgendaService } from "./types";
 
-const START_H = 7, END_H = 20, HOUR_PX = 52;
-const TOTAL_PX = (END_H - START_H) * HOUR_PX;
+const HOUR_PX = 52;
 
 /** Distribui serviços que se sobrepõem em colunas lado a lado. */
 function lanes(items: AgendaService[]) {
@@ -23,6 +22,8 @@ export function WeekView({ days, focusDay, today, groups, onSelect, onDayClick }
   groups: Record<string, { timed: AgendaService[]; untimed: AgendaService[] }>;
   onSelect: (s: AgendaService) => void; onDayClick: (iso: string) => void;
 }) {
+  const { startH: START_H, endH: END_H } = gridRange(days.flatMap((d) => groups[d]?.timed ?? []));
+  const TOTAL_PX = (END_H - START_H) * HOUR_PX;
   const hours = Array.from({ length: END_H - START_H }, (_, i) => START_H + i);
   const hasUntimed = days.some((d) => groups[d]?.untimed.length);
   const col = (d: string) => cn("min-w-0 flex-1 border-l border-slate-100", d !== focusDay && "hidden md:block");

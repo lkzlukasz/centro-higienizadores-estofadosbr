@@ -36,10 +36,20 @@ export function CompleteServiceDialog({ service, onClose, onDone }: {
     else toast.success(Number(service.deposit_amount) > 0 ? `Saldo de ${money(balanceOf(service))} lançado no financeiro.` : "Receita lançada no financeiro.");
     onClose(); onDone();
   }
+  async function settledOutside() {
+    if (!service) return;
+    setBusy(true);
+    const { error } = await createClient().from("services").update({ settled_outside: true }).eq("id", service.id);
+    setBusy(false);
+    if (error) return toast.error(friendlyError(error));
+    toast.success("Ok, nada foi lançado. O serviço sai dos valores a receber.");
+    onClose(); onDone();
+  }
   const paidOff = service ? balanceOf(service) <= 0 : false;
   return (
     <Modal open={!!service} onClose={onClose} title="Serviço concluído" size="sm"
       footer={<><Button variant="secondary" onClick={onClose}>Agora não</Button>
+        {!paidOff && <Button variant="ghost" onClick={settledOutside} disabled={busy}>Já lancei à mão</Button>}
         <Button onClick={confirm} loading={busy}>{paidOff ? "Ok" : "Lançar no financeiro"}</Button></>}>
       {service && <div className="space-y-3 text-sm text-slate-600">
         <p>{paidOff ? <>O serviço de <b>{service.client_name}</b> já foi pago pelo sinal. Nada mais será lançado.</>

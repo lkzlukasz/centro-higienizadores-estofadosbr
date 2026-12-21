@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  addMinutes, depositFromPercent, groupByDay, monthGrid, overlaps, suggestDuration, toMinutes, weekDays, whatsappConfirmUrl,
+  addMinutes, depositFromPercent, gridRange, groupByDay, monthGrid, overlaps, suggestDuration, toMinutes, weekDays, whatsappConfirmUrl,
 } from "../src/lib/agenda";
 
 test("duração sugerida: 60 min por unidade, entre 60 e 480", () => {
@@ -58,4 +58,11 @@ test("link de confirmação pelo WhatsApp", () => {
   assert.equal(whatsappConfirmUrl(null, { client: "Ana", date: "2027-01-11", time: null }), null);
   const semHora = decodeURIComponent(whatsappConfirmUrl("5511988887777", { client: "Ana", date: "2027-01-11", time: null })!.split("?text=")[1]);
   assert.equal(semHora, "Olá, Ana! Confirmando a higienização em 11/01/2027. Qualquer imprevisto, me avise por aqui.");
+});
+
+test("grade da semana se estende para serviços fora de 07:00–20:00", () => {
+  assert.deepEqual(gridRange([]), { startH: 7, endH: 20 });
+  assert.deepEqual(gridRange([{ start_time: "05:30:00", duration_minutes: 60 }]), { startH: 5, endH: 20 });
+  assert.deepEqual(gridRange([{ start_time: "19:00", duration_minutes: 180 }]), { startH: 7, endH: 22 });
+  assert.deepEqual(gridRange([{ start_time: "23:00", duration_minutes: 120 }, { start_time: null, duration_minutes: 60 }]), { startH: 7, endH: 24 });
 });

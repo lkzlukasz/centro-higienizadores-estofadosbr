@@ -1,8 +1,11 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CalendarClock, CheckCircle2, CircleDollarSign, Download, Lock, Pencil, Plus, Search, Trash2, Wrench } from "lucide-react";
+import { CalendarClock, CheckCircle2, CircleDollarSign, Download, HandCoins, Lock, Pencil, Plus, Search, Trash2, Wrench } from "lucide-react";
 import { CancelDepositDialog, CompleteServiceDialog } from "@/components/agenda/deposit-dialogs";
+import { ConflictWarning, type Conflict } from "@/components/agenda/conflict-warning";
 import { DURATION_OPTIONS, durationLabel, PaymentSelect } from "@/components/agenda/schedule-dialog";
 import { FeatureGate } from "@/components/feature-gate";
 import { PeriodFilter } from "@/components/period-filter";
@@ -22,7 +25,7 @@ import { addMinutes, shortTime } from "@/lib/agenda";
 export interface Service {
   id: string; client_id: string | null; quote_id: string | null; client_name: string; client_phone: string | null; client_address: string | null;
   service_type: string; service_date: string; amount: number; payment_method: string | null; status: string; notes: string | null; completed_at: string | null;
-  start_time: string | null; duration_minutes: number; deposit_amount: number;
+  start_time: string | null; duration_minutes: number; deposit_amount: number; settled_outside: boolean;
 }
 const STATUS: Record<string, { label: string; tone: "blue" | "amber" | "green" | "red" }> = {
   scheduled: { label: "Agendado", tone: "blue" }, in_progress: { label: "Em andamento", tone: "amber" },
@@ -30,11 +33,12 @@ const STATUS: Record<string, { label: string; tone: "blue" | "amber" | "green" |
 };
 
 export default function ServicesPage() {
-  return <FeatureGate feature="module.services"><Services /></FeatureGate>;
+  return <FeatureGate feature="module.services"><Suspense fallback={<div className="skeleton h-96" />}><Services /></Suspense></FeatureGate>;
 }
 
 function Services() {
   const { has, limit } = useSession();
+  const receivableOnly = useSearchParams().get("receber") === "1";
   const [rows, setRows] = useState<Service[]>([]);
   const [incomeIds, setIncomeIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -53,15 +57,20 @@ function Services() {
   const load = useCallback(async () => {
     setLoading(true);
     const supabase = createClient();
+    let query = supabase.from("services").select("*");
+    if (receivableOnly) {
+      const r = await supabase.rpc("services_receivable");
+      query = query.in("id", ((r.data ?? []) as { id: string }[]).map((x) => x.id));
+    } else query = query.gte("service_date", range.start).lte("service_date", range.end);
     const [s, f] = await Promise.all([
-      supabase.from("services").select("*").gte("service_date", range.start).lte("service_date", range.end).order("service_date", { ascending: false }).order("start_time", { ascending: true, nullsFirst: false }),
+      query.order("service_date", { ascending: false }).order("start_time", { ascending: true, nullsFirst: false }),
       supabase.from("financial_entries").select("service_id").not("service_id", "is", null),
     ]);
     if (s.error) toast.error(friendlyError(s.error));
     setRows(((s.data as Service[]) ?? []).map((r) => ({ ...r, amount: Number(r.amount), deposit_amount: Number(r.deposit_amount) })));
     setIncomeIds(new Set(((f.data ?? []) as { service_id: string }[]).map((x) => x.service_id)));
     setLoading(false);
-  }, [range.start, range.end]);
+  }, [range.start, range.end, receivableOnly]);
   useEffect(() => { load(); }, [load]);
 
   const filtered = rows.filter((r) => (!status || r.status === status) &&
@@ -82,6 +91,13 @@ function Services() {
     if (s.status === previous) return;
     if (s.status === "completed" && !incomeIds.has(s.id) && s.amount > 0) setCompleteFor(s);
     if (s.status === "canceled" && s.deposit_amount > 0) setCancelFor(s);
+  }
+
+  async function markSettled(s: Service) {
+    const { error } = await createClient().from("services").update({ settled_outside: true }).eq("id", s.id);
+    if (error) return toast.error(friendlyError(error));
+    toast.success("Serviço marcado como recebido. Ele sai dos valores a receber.");
+    load();
   }
 
   async function remove() {
@@ -110,6 +126,7 @@ function Services() {
           <Button onClick={() => { setEditing(null); setFormOpen(true); }}><Plus className="size-4" />Novo serviço</Button>
         </>} />
       <div className="mb-4 flex justify-end"><PeriodFilter value={period} onChange={setPeriod} custom={custom} onCustomChange={setCustom} allowCustom={has("feature.custom_period")} /></div>
+      {receivableOnly && <div className="mb-4"><Alert tone="blue">Mostrando só os serviços com saldo a receber. Se você já recebeu e lançou o valor à mão no financeiro, use <b>Recebido</b> para tirá-lo da lista. <Link href="/servicos" className="font-semibold underline">Ver todos os serviços</Link></Alert></div>}
       {max !== null && <div className="mb-4"><Alert tone="blue">Seu plano permite registrar até <b>{max}</b> serviços por mês.</Alert></div>}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -140,6 +157,7 @@ function Services() {
                       <p className="font-medium text-navy-900">{s.client_name}</p>
                       <Badge tone={STATUS[s.status].tone}>{STATUS[s.status].label}</Badge>
                       {incomeIds.has(s.id) && <Badge tone="green">Receita lançada</Badge>}
+                      {s.settled_outside && !incomeIds.has(s.id) && <Badge tone="green">Recebido</Badge>}
                     </div>
                     <p className="truncate text-sm text-slate-600">{s.service_type}</p>
                     <p className="text-xs text-slate-500">{dateBR(s.service_date)}{s.start_time && ` · ${shortTime(s.start_time)}–${addMinutes(s.start_time, s.duration_minutes)}`}{s.payment_method && ` · ${PAYMENT_METHODS[s.payment_method]}`}{s.client_phone && ` · ${s.client_phone}`}</p>
@@ -151,8 +169,10 @@ function Services() {
                     <select className="input !w-36 !py-1.5 text-xs" value={s.status} onChange={(e) => quickStatus(s, e.target.value)} aria-label="Alterar status">
                       {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                     </select>
-                    {s.status === "completed" && !incomeIds.has(s.id) && s.amount - s.deposit_amount > 0 &&
+                    {s.status === "completed" && !incomeIds.has(s.id) && !s.settled_outside && s.amount - s.deposit_amount > 0 &&
                       <button className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50" title="Lançar receita" onClick={() => setCompleteFor(s)}><CircleDollarSign className="size-4" /></button>}
+                    {receivableOnly && !s.settled_outside &&
+                      <button className="rounded-lg p-2 text-navy-600 hover:bg-navy-50" title="Recebido (já lançado à mão no financeiro)" onClick={() => markSettled(s)}><HandCoins className="size-4" /></button>}
                     <button className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" title="Editar" onClick={() => { setEditing(s); setFormOpen(true); }}><Pencil className="size-4" /></button>
                     <button className="rounded-lg p-2 text-rose-600 hover:bg-rose-50" title="Excluir" onClick={() => setToDelete(s)}><Trash2 className="size-4" /></button>
                   </div>
@@ -178,10 +198,12 @@ function ServiceForm({ open, onClose, service, onSaved }: { open: boolean; onClo
   const [form, setForm] = useState(emptyForm);
   const [clients, setClients] = useState<Client[]>([]);
   const [saving, setSaving] = useState(false);
+  const [conflicts, setConflicts] = useState<Conflict[] | null>(null);
   const [lastKey, setLastKey] = useState("");
   const key = `${open}-${service?.id ?? "new"}`;
   if (key !== lastKey) {
     setLastKey(key);
+    setConflicts(null);
     setForm(service ? {
       client_id: service.client_id ?? "", client_name: service.client_name, client_phone: service.client_phone ?? "", client_address: service.client_address ?? "",
       service_type: service.service_type, service_date: service.service_date, amount: service.amount, payment_method: service.payment_method ?? "pix",
@@ -198,8 +220,10 @@ function ServiceForm({ open, onClose, service, onSaved }: { open: boolean; onClo
       .then(({ data }) => setForm((f) => ({ ...f, deposit_method: f.deposit_method || data?.payment_method || "pix" })));
   }, [open, service]);
 
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    if (k === "service_date" || k === "start_time" || k === "duration_minutes" || k === "status") setConflicts(null);
     setForm((f) => ({ ...f, [k]: ["amount", "deposit", "duration_minutes"].includes(k) ? Number(e.target.value) : e.target.value }));
+  };
   function pick(id: string) {
     const c = clients.find((x) => x.id === id);
     setForm((f) => ({ ...f, client_id: id, ...(c ? { client_name: c.name, client_phone: c.phone ?? "", client_address: [c.address, c.city].filter(Boolean).join(" - ") } : {}) }));
@@ -214,13 +238,22 @@ function ServiceForm({ open, onClose, service, onSaved }: { open: boolean; onClo
     const depositChanged = form.deposit !== (service?.deposit_amount ?? 0);
     if (depositChanged && form.deposit > form.amount) return toast.error("O sinal não pode ser maior que o valor do serviço.");
     setSaving(true);
+    const supabase = createClient();
+    const timeChanged = !service || form.service_date !== service.service_date || form.duration_minutes !== service.duration_minutes
+      || form.start_time !== (service.start_time ? shortTime(service.start_time) : "");
+    if (form.start_time && form.status !== "canceled" && timeChanged && conflicts === null) {
+      const { data, error } = await supabase.rpc("service_conflicts", {
+        p_date: form.service_date, p_start: form.start_time, p_duration: form.duration_minutes, p_ignore: service?.id ?? null,
+      });
+      if (error) { setSaving(false); return toast.error(friendlyError(error)); }
+      if (data?.length) { setSaving(false); setConflicts(data as Conflict[]); return; }
+    }
     const payload = {
       client_id: form.client_id || null, client_name: form.client_name.trim(), client_phone: form.client_phone.trim() || null,
       client_address: form.client_address.trim() || null, service_type: form.service_type.trim(), service_date: form.service_date,
       amount: form.amount, payment_method: form.payment_method || null, status: form.status, notes: form.notes.trim() || null,
       start_time: form.start_time || null, duration_minutes: form.duration_minutes,
     };
-    const supabase = createClient();
     const res = service ? await supabase.from("services").update(payload).eq("id", service.id).select().single()
       : await supabase.from("services").insert(payload).select().single();
     if (res.error) { setSaving(false); return toast.error(friendlyError(res.error)); }
@@ -245,7 +278,7 @@ function ServiceForm({ open, onClose, service, onSaved }: { open: boolean; onClo
 
   return (
     <Modal open={open} onClose={onClose} title={service ? "Editar serviço" : "Novo serviço"} size="lg"
-      footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button onClick={save} loading={saving}>Salvar</Button></>}>
+      footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button onClick={save} loading={saving}>{conflicts?.length ? "Salvar mesmo assim" : "Salvar"}</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2"><label className="label">Cliente cadastrado</label>
           <select className="input" value={form.client_id} onChange={(e) => pick(e.target.value)}>
@@ -271,6 +304,7 @@ function ServiceForm({ open, onClose, service, onSaved }: { open: boolean; onClo
         <div><label className="label">Sinal recebido (R$)</label><input type="number" min={0} step="0.01" className="input" value={form.deposit} onChange={set("deposit")} /></div>
         <div><label className="label">Forma de pagamento do sinal</label><PaymentSelect value={form.deposit_method || "pix"} onChange={(v) => setForm((f) => ({ ...f, deposit_method: v }))} /></div>
         <div className="sm:col-span-2"><label className="label">Observações</label><textarea rows={3} className="input" value={form.notes} onChange={set("notes")} /></div>
+        {conflicts && <div className="sm:col-span-2"><ConflictWarning conflicts={conflicts} /></div>}
       </div>
     </Modal>
   );
