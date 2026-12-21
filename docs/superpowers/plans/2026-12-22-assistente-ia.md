@@ -14,7 +14,7 @@
 
 - Modelo `claude-haiku-5-5`, `output_config: { effort: "low" }`, sem `thinking` explícito, sem `temperature`/`top_p`/`top_k`, sem prefill (última mensagem sempre do usuário). `max_tokens: 4096`.
 - Chave `ANTHROPIC_API_KEY` só no servidor (`import "server-only"`); nunca `NEXT_PUBLIC_`.
-- Limites: recurso `limit.ai_questions_per_month`, Gratuito `20`, Profissional `300`, equipe sem limite. FAQ não consome.
+- Limites: recurso `limit.ai_questions_per_month`, Gratuito `10`, Profissional `100`, equipe sem limite. FAQ não consome.
 - Histórico enviado: últimas `10` mensagens, cada uma com no máximo `2000` caracteres.
 - Só usuários logados. Sem chave configurada: o painel mostra só as FAQs e a nota "O assistente com IA ainda não está ativo." (nenhum botão sem função).
 - A IA não inventa preços/condições, responde em português do Brasil, curto e prático, e sugere o Suporte (`/suporte`) para conta, pagamento ou problema técnico.
@@ -24,7 +24,7 @@
 
 ## Review Focus
 
-- Duas perguntas ao mesmo tempo no limite (19 de 20): só uma pode passar; teste de concorrência no banco (Task 1).
+- Duas perguntas ao mesmo tempo no limite (9 de 10): só uma pode passar; teste de concorrência no banco (Task 1).
 - Pergunta sem nenhuma palavra que case com a apostila (ex.: "oi"): a busca devolve vazio sem erro e a IA responde só com o guia (Task 1 e Task 3).
 - Corpo malformado ou histórico enorme enviado direto à rota: rejeitado ou cortado, nunca repassado inteiro à IA (Task 2).
 - Falha da API da Anthropic no meio da resposta: o aluno vê uma mensagem amigável, e a pergunta consumida não some sem aviso (Task 3).
@@ -45,7 +45,7 @@
   - `public.consume_ai_question() returns jsonb` (security definer): `{ "used": int, "limit": int|null }` após consumir; lança `PLAN_LIMIT:limit.ai_questions_per_month:<n>` (via `assert_limit`) quando esgotado.
   - `public.ai_questions_status() returns jsonb`: `{ "used": int, "limit": int|null }` sem consumir.
   - `public.search_lessons(p_query text, p_limit int default 4) returns table(title text, content text)` (**security invoker**, respeita o RLS `lessons_read`): busca `'portuguese'` com os termos ligados por OU, ordenada por `ts_rank`, `content = left(content_md, 6000)`; texto vazio ou sem termos devolve zero linhas.
-  - Recurso `limit.ai_questions_per_month` em `public.features` (`kind 'limit'`, `sort_order 44`, rótulo "Perguntas à IA por mês") e linhas em `plan_features` para os planos existentes (gratuito 20, profissional 300, ambos `enabled = true`), `on conflict do nothing`.
+  - Recurso `limit.ai_questions_per_month` em `public.features` (`kind 'limit'`, `sort_order 44`, rótulo "Perguntas à IA por mês") e linhas em `plan_features` para os planos existentes (gratuito 10, profissional 100, ambos `enabled = true`), `on conflict do nothing`.
   - 10 linhas iniciais em `faq_items` (seed) cobrindo: agendar serviço a partir do orçamento; como funciona o sinal; gerar orçamento em PDF e enviar no WhatsApp; registrar entradas e saídas; o que é "A receber"; assistir aulas e ouvir MP3; diferenças entre planos; assinar/cancelar o Profissional; abrir um chamado; trocar senha/foto. Respostas de 2–5 frases, só com o que a plataforma faz hoje, sem preços (o preço aparece na página Planos).
   - Índice GIN de expressão em `lessons` sobre `to_tsvector('portuguese', title || ' ' || coalesce(content_md, ''))`.
 
@@ -61,9 +61,9 @@ if v_q is null then return; end if;
 
 - [ ] **Step 1: Write the failing tests** (new section in `rls_test.sql`, user `00000000-0000-0000-0000-0000000000a1` fresh on the free plan, as the agenda tests do):
   - `faq ativa visível ao aluno` / `faq inativa escondida do aluno` / `aluno não edita faq` (update affects 0 rows or raises `insufficient_privilege`).
-  - `consumo conta perguntas`: after 2 calls, `ai_questions_status()->>'used' = '2'`, `->>'limit' = '20'`.
-  - `limite do gratuito bloqueia a 21ª`: set the row's `questions` to 20 as `postgres`, then the call raises an exception whose message starts with `PLAN_LIMIT:limit.ai_questions_per_month`.
-  - `perguntas simultâneas no limite`: with `questions = 19`, a `dblink` session holding the row lock (`begin; select consume_ai_question();` without commit) plus a local call afterward → exactly one succeeds (same pattern as the agenda race test).
+  - `consumo conta perguntas`: after 2 calls, `ai_questions_status()->>'used' = '2'`, `->>'limit' = '10'`.
+  - `limite do gratuito bloqueia a 11ª`: set the row's `questions` to 10 as `postgres`, then the call raises an exception whose message starts with `PLAN_LIMIT:limit.ai_questions_per_month`.
+  - `perguntas simultâneas no limite`: with `questions = 9`, a `dblink` session holding the row lock (`begin; select consume_ai_question();` without commit) plus a local call afterward → exactly one succeeds (same pattern as the agenda race test).
   - `equipe sem limite`: admin `…0a` → `->>'limit'` is null.
   - `ai_usage é privado`: user B sees 0 rows of user a1's usage.
   - `busca encontra aula de demonstração`: a free-preview lesson matches a word from its title.
@@ -116,7 +116,7 @@ git commit -m "Assistente: FAQ, uso mensal da IA, limite por plano e busca na ap
   - `parseChatBody ignora papéis estranhos`: a `{role: "system", ...}` item is dropped.
   - `withExcerpts anexa trechos à última pergunta`: last content contains `<trechos_da_apostila>` and the lesson title; earlier turns unchanged; empty excerpts → deep-equal input.
   - `buildSystemPrompt avisa o plano gratuito`: `buildSystemPrompt("Gratuito", false)` contains `plano Profissional`; both versions contain `/suporte` and `PLATFORM_GUIDE`'s first line.
-  - `limitReachedMessage cita o limite`: contains `20 perguntas`.
+  - `limitReachedMessage cita o limite`: contains `10 perguntas`.
 
 - [ ] **Step 2: Run to verify it fails**
 

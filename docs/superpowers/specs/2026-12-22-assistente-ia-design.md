@@ -10,7 +10,7 @@ se a dúvida não estiver lá, o aluno pergunta livremente e a IA responde.
 - Aba de dúvidas frequentes editável pelo admin (pergunta, resposta, ordem, ativa).
 - Campo "Pergunte qualquer coisa": resposta da IA aparecendo aos poucos (streaming), em português, curta e prática.
 - A IA sabe usar a plataforma (guia escrito por nós) e o conteúdo da apostila (trechos das aulas mais relevantes).
-- Limite de perguntas por mês por plano, editável no painel de planos: Gratuito 20, Profissional 300. FAQ não conta.
+- Limite de perguntas por mês por plano, editável no painel de planos: Gratuito 10, Profissional 100. FAQ não conta.
 - Quando não souber, ou o assunto for pessoal (pagamento, conta, problema técnico), sugere abrir chamado, com botão para o Suporte.
 
 ## Não objetivos
@@ -40,7 +40,7 @@ se a dúvida não estiver lá, o aluno pergunta livremente e a IA responde.
 
 ## Decisões (do dono)
 - Escopo: plataforma + higienização com base na apostila.
-- Modelo Haiku 5.5. Limites 20 / 300 por mês.
+- Modelo Haiku 5.5. Limites 10 / 100 por mês.
 - Só usuários logados; FAQ editável no admin.
 
 ## Decisões minhas (o dono pode revisar)
