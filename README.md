@@ -48,7 +48,7 @@ PGHOST=/tmp PGPORT=54329 PGUSER=postgres ./supabase/tests/run.sh
 ## Assistente com IA
 - Botão flutuante em todas as telas logadas: **Dúvidas frequentes** (tabela `faq_items`, editada em **Admin → Assistente**) e **Perguntar** (Claude Haiku 5.5 pela rota `/api/assistente`, resposta em streaming).
 - A rota consome o limite mensal em `consume_ai_question` (recurso `limit.ai_questions_per_month`) e busca trechos da apostila em `search_lessons`, que respeita o RLS das aulas (plano gratuito recebe só aulas de demonstração).
-- A conversa fica só no navegador (`sessionStorage`) e é apagada ao sair. Chave `ANTHROPIC_API_KEY` só no servidor; configuração em [DEPLOY.md](DEPLOY.md#8-assistente-com-ia-botão-no-canto-da-tela).
+- A conversa fica só no navegador (`sessionStorage`) e é apagada ao sair. Na Vercel a IA passa pelo AI Gateway (token OIDC do deploy, sem chave); `ANTHROPIC_API_KEY` válida usa a Anthropic direto; credenciais só no servidor; configuração em [DEPLOY.md](DEPLOY.md#8-assistente-com-ia-botão-no-canto-da-tela).
 
 ## Suporte e avaliações
 - Chamados com número, histórico, anexos (bucket privado `ticket-attachments`, pasta `<usuário>/<chamado>/`) e status automáticos: resposta da equipe → *Aguardando resposta*; nova mensagem do aluno → *Aberto*.

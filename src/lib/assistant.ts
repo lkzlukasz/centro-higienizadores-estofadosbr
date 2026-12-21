@@ -101,3 +101,12 @@ export function keyProblem(key: string): string | null {
   if (key.length < 40) return `a chave parece incompleta; tamanho ${key.length}`;
   return null;
 }
+
+export type AssistantRoute = { mode: "anthropic" | "gateway"; model: string };
+
+/** Escolhe por onde a IA é chamada: chave própria da Anthropic (se válida) ou o AI Gateway da Vercel. */
+export function pickAssistantRoute(env: { anthropicKey: string; onVercel: boolean; gatewayKey: string }): AssistantRoute | null {
+  if (env.anthropicKey && !keyProblem(env.anthropicKey)) return { mode: "anthropic", model: "claude-haiku-5-5" };
+  if (env.onVercel || env.gatewayKey) return { mode: "gateway", model: "anthropic/claude-haiku-5.5" };
+  return null;
+}

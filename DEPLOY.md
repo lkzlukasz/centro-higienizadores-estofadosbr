@@ -79,11 +79,13 @@ Como funciona: o aluno confirma o e-mail da conta Mercado Pago, cadastra o cart�
 **Stripe (alternativa):** defina `provider` = `stripe` e as variáveis `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` e `APP_SUPABASE_SERVICE_KEY`; webhook em `/api/stripe/webhook` com `checkout.session.completed` e `customer.subscription.*`; ative o *Customer portal*.
 
 ## 8. Assistente com IA (botão no canto da tela)
-1. Crie uma conta em **console.anthropic.com**, adicione créditos e crie uma chave em **API Keys**.
-2. Na Vercel → **Settings → Environment Variables**, cadastre `ANTHROPIC_API_KEY` com a chave (marque **Production** e **Sensitive**). Nunca use `NEXT_PUBLIC_` nem cole a chave no chat.
-3. Refaça o deploy (**Deployments → ⋯ → Redeploy**).
+**Padrão: Vercel AI Gateway (sem chave para copiar).** Na Vercel, o site chama a IA pelo AI Gateway usando o token OIDC do próprio deploy (já ativo no projeto) e o modelo `anthropic/claude-haiku-5.5`. A cobrança vai para os créditos de AI Gateway da equipe na Vercel.
+1. Na Vercel → **AI Gateway**, cadastre um cartão (necessário até para os créditos gratuitos) e, se quiser, coloque créditos e um limite de gasto (budget).
+2. Pronto: não há variável para cadastrar. Os pedidos aparecem em **AI Gateway → Logs**.
 
-Sem a chave, o botão mostra só as dúvidas frequentes e avisa que a IA ainda não está ativa.
+**Alternativa: chave própria da Anthropic.** Se `ANTHROPIC_API_KEY` tiver uma chave válida (começa com `sk-ant-`), o site usa a Anthropic direto e cobra dos créditos de lá. Chave inválida é ignorada e o site volta ao AI Gateway. Fora da Vercel, use `AI_GATEWAY_API_KEY` ou `ANTHROPIC_API_KEY`. Nunca use `NEXT_PUBLIC_` nem cole chaves no chat.
+
+Fora da Vercel e sem nenhuma chave, o botão mostra só as dúvidas frequentes e avisa que a IA ainda não está ativa.
 - Modelo: Claude Haiku 5.5, esforço baixo. Custo aproximado: R$ 0,01 por pergunta (cada pergunta leva o guia da plataforma e até 4 trechos da apostila).
 - Limites por mês: **Admin → Planos e limites → "Perguntas à IA por mês"** (padrão: Gratuito 10, Profissional 100; equipe sem limite). As dúvidas frequentes não contam.
 - Dúvidas frequentes: **Admin → Assistente**.

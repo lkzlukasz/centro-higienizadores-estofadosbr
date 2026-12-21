@@ -1,21 +1,32 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { cleanApiKey, keyProblem } from "@/lib/assistant";
+import { getVercelOidcToken } from "@vercel/oidc";
+import { cleanApiKey, pickAssistantRoute } from "@/lib/assistant";
 
-// Chave só no servidor (variável da hospedagem, nunca NEXT_PUBLIC_*).
-const KEY = cleanApiKey(process.env.ANTHROPIC_API_KEY);
-const PROBLEM = KEY ? keyProblem(KEY) : null;
+// Credenciais só no servidor (nunca NEXT_PUBLIC_*).
+// Na Vercel, sem chave própria da Anthropic, a IA passa pelo AI Gateway com o token OIDC do próprio deploy.
+const ANTHROPIC_KEY = cleanApiKey(process.env.ANTHROPIC_API_KEY);
+const GATEWAY_KEY = cleanApiKey(process.env.AI_GATEWAY_API_KEY);
+const GATEWAY_URL = "https://ai-gateway.vercel.sh";
+const ROUTE = pickAssistantRoute({ anthropicKey: ANTHROPIC_KEY, onVercel: Boolean(process.env.VERCEL), gatewayKey: GATEWAY_KEY });
 
-export const ASSISTANT_MODEL = "claude-haiku-5-5";
+export const ASSISTANT_MODEL = ROUTE?.model ?? "claude-haiku-5-5";
 
 export function assistantConfigured(): boolean {
-  return Boolean(KEY);
+  return ROUTE !== null;
 }
 
-let client: Anthropic | null = null;
-export function createAnthropic(): Anthropic | null {
-  if (!KEY) return null;
-  if (PROBLEM) console.error("assistente: ANTHROPIC_API_KEY", PROBLEM);
-  client ??= new Anthropic({ apiKey: KEY });
-  return client;
+let direct: Anthropic | null = null;
+export async function createAnthropic(): Promise<Anthropic | null> {
+  if (!ROUTE) return null;
+  if (ROUTE.mode === "anthropic") {
+    direct ??= new Anthropic({ apiKey: ANTHROPIC_KEY });
+    return direct;
+  }
+  const token = GATEWAY_KEY || (await getVercelOidcToken().catch((e: unknown) => {
+    console.error("assistente: token OIDC", e instanceof Error ? e.message : e);
+    return "";
+  }));
+  if (!token) return null;
+  return new Anthropic({ apiKey: token, baseURL: GATEWAY_URL });
 }

@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   const turns = parseChatBody(await req.json().catch(() => null));
   if (!turns) return NextResponse.json({ error: "Escreva sua pergunta." }, { status: 400 });
 
-  const anthropic = createAnthropic();
+  const anthropic = await createAnthropic();
   if (!anthropic) return NextResponse.json({ error: "O assistente com IA ainda não está ativo." }, { status: 503 });
 
   const { data: profile } = await supabase.from("profiles").select("role, plans(slug, name)").eq("id", user.id).single();

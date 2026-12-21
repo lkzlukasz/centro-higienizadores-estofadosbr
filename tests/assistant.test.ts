@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  MAX_CHARS, MAX_TURNS, assistantErrorText, buildSystemPrompt, cleanApiKey, keyProblem, limitReachedMessage, parseChatBody, restoreTurns, storageKey, withExcerpts,
+  MAX_CHARS, MAX_TURNS, assistantErrorText, buildSystemPrompt, cleanApiKey, keyProblem, limitReachedMessage, pickAssistantRoute, parseChatBody, restoreTurns, storageKey, withExcerpts,
   type ChatTurn,
 } from "../src/lib/assistant";
 import { PLATFORM_GUIDE } from "../src/lib/assistant-guide";
@@ -104,4 +104,15 @@ test("keyProblem descreve a chave sem revelar o valor", () => {
   assert.ok(abreviada && /abreviada|inválido/.test(abreviada));
   assert.ok(!abreviada.includes("abc"));
   assert.match(keyProblem("minha-chave") ?? "", /sk-ant-/);
+});
+
+test("pickAssistantRoute usa a chave da Anthropic só quando ela é válida; senão o AI Gateway da Vercel", () => {
+  const valid = "sk-ant-api03-" + "a".repeat(90);
+  assert.deepEqual(pickAssistantRoute({ anthropicKey: valid, onVercel: true, gatewayKey: "" }),
+    { mode: "anthropic", model: "claude-haiku-5-5" });
+  assert.deepEqual(pickAssistantRoute({ anthropicKey: "••••••••", onVercel: true, gatewayKey: "" }),
+    { mode: "gateway", model: "anthropic/claude-haiku-5.5" });
+  assert.deepEqual(pickAssistantRoute({ anthropicKey: "", onVercel: false, gatewayKey: "vck_x" }),
+    { mode: "gateway", model: "anthropic/claude-haiku-5.5" });
+  assert.equal(pickAssistantRoute({ anthropicKey: "", onVercel: false, gatewayKey: "" }), null);
 });
