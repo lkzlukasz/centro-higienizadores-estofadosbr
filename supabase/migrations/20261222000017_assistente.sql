@@ -65,6 +65,17 @@ begin
   return jsonb_build_object('used', v_used, 'limit', public.feature_limit('limit.ai_questions_per_month'));
 end $$;
 
+-- Devolve a pergunta quando a IA não chegou a responder nada (falha do serviço).
+create or replace function public.refund_ai_question() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_month date := date_trunc('month', public.local_today())::date; v_used int;
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta.'; end if;
+  update public.ai_usage set questions = greatest(questions - 1, 0)
+   where user_id = auth.uid() and month = v_month returning questions into v_used;
+  return jsonb_build_object('used', coalesce(v_used, 0), 'limit', public.feature_limit('limit.ai_questions_per_month'));
+end $$;
+
 -- Busca na apostila: security invoker, então o RLS das aulas decide o que cada plano recebe.
 create index if not exists lessons_fts on public.lessons
   using gin (to_tsvector('portuguese', title || ' ' || coalesce(content_md, '')));
@@ -86,9 +97,11 @@ end $$;
 
 revoke execute on function public.ai_questions_status() from public, anon;
 revoke execute on function public.consume_ai_question() from public, anon;
+revoke execute on function public.refund_ai_question() from public, anon;
 revoke execute on function public.search_lessons(text, int) from public, anon;
 grant execute on function public.ai_questions_status() to authenticated;
 grant execute on function public.consume_ai_question() to authenticated;
+grant execute on function public.refund_ai_question() to authenticated;
 grant execute on function public.search_lessons(text, int) to authenticated;
 
 -- Dúvidas frequentes iniciais (o administrador edita no painel)

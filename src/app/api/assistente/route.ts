@@ -32,26 +32,34 @@ export async function POST(req: NextRequest) {
   const anthropic = createAnthropic();
   if (!anthropic) return NextResponse.json({ error: "O assistente com IA ainda não está ativo." }, { status: 503 });
 
+  const { data: profile } = await supabase.from("profiles").select("role, plans(slug, name)").eq("id", user.id).single();
+  const plan = (Array.isArray(profile?.plans) ? profile?.plans[0] : profile?.plans) as { slug?: string; name?: string } | null | undefined;
+  const isStaff = profile?.role === "admin" || profile?.role === "support";
+  const isPaid = isStaff || plan?.slug === "profissional";
+
   const consumed = await supabase.rpc("consume_ai_question");
   if (consumed.error) {
     const m = /PLAN_LIMIT:[^:]+:(\d+)/.exec(consumed.error.message);
-    if (m) return NextResponse.json({ error: limitReachedMessage(Number(m[1])) }, { status: 429 });
+    if (m) return NextResponse.json({ error: limitReachedMessage(Number(m[1]), isPaid) }, { status: 429 });
     console.error("assistente: consumo", consumed.error.message);
     return NextResponse.json({ error: assistantErrorText("api") }, { status: 500 });
   }
 
-  const [{ data: profile }, found] = await Promise.all([
-    supabase.from("profiles").select("role, plans(slug, name)").eq("id", user.id).single(),
-    supabase.rpc("search_lessons", { p_query: turns[turns.length - 1].content, p_limit: 4 }),
-  ]);
-  const plan = (Array.isArray(profile?.plans) ? profile?.plans[0] : profile?.plans) as { slug?: string; name?: string } | null | undefined;
-  const isStaff = profile?.role === "admin" || profile?.role === "support";
-  const isPaid = isStaff || plan?.slug === "profissional";
+  const found = await supabase.rpc("search_lessons", { p_query: turns[turns.length - 1].content, p_limit: 4 });
   const excerpts = (found.error ? [] : (found.data ?? [])) as LessonExcerpt[];
+
+  // Sem nenhuma resposta da IA, a pergunta é devolvida ao limite do mês.
+  const refund = async () => {
+    const r = await supabase.rpc("refund_ai_question");
+    if (r.error) console.error("assistente: devolução", r.error.message);
+    return !r.error;
+  };
 
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
+      let wrote = false;
+      const sep = () => (wrote ? "\n\n" : "");
       try {
         const stream = anthropic.messages.stream({
           model: ASSISTANT_MODEL,
@@ -60,7 +68,6 @@ export async function POST(req: NextRequest) {
           system: [{ type: "text", text: buildSystemPrompt(plan?.name ?? "Gratuito", isPaid), cache_control: { type: "ephemeral" } }],
           messages: withExcerpts(turns, excerpts),
         });
-        let wrote = false;
         for await (const event of stream) {
           if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
             wrote = true;
@@ -68,12 +75,13 @@ export async function POST(req: NextRequest) {
           }
         }
         const final = await stream.finalMessage();
-        if (final.stop_reason === "refusal") controller.enqueue(encoder.encode((wrote ? "\n\n" : "") + assistantErrorText("refusal")));
+        if (final.stop_reason === "refusal") controller.enqueue(encoder.encode(sep() + assistantErrorText("refusal")));
         else if (final.stop_reason === "max_tokens") controller.enqueue(encoder.encode(assistantErrorText("max_tokens")));
-        else if (!wrote) controller.enqueue(encoder.encode(assistantErrorText("api")));
+        else if (!wrote) controller.enqueue(encoder.encode(assistantErrorText((await refund()) ? "api_refunded" : "api")));
       } catch (e) {
         console.error("assistente: IA", e instanceof Error ? e.message : e);
-        controller.enqueue(encoder.encode(assistantErrorText("api")));
+        const refunded = !wrote && (await refund());
+        controller.enqueue(encoder.encode(sep() + assistantErrorText(refunded ? "api_refunded" : "api")));
       } finally {
         controller.close();
       }

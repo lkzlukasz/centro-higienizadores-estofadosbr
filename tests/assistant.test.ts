@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  MAX_CHARS, MAX_TURNS, assistantErrorText, buildSystemPrompt, limitReachedMessage, parseChatBody, storageKey, withExcerpts,
+  MAX_CHARS, MAX_TURNS, assistantErrorText, buildSystemPrompt, limitReachedMessage, parseChatBody, restoreTurns, storageKey, withExcerpts,
   type ChatTurn,
 } from "../src/lib/assistant";
 import { PLATFORM_GUIDE } from "../src/lib/assistant-guide";
@@ -57,7 +57,30 @@ test("buildSystemPrompt avisa o plano gratuito", () => {
 });
 
 test("limitReachedMessage cita o limite", () => {
-  assert.match(limitReachedMessage(10), /10 perguntas/);
+  assert.match(limitReachedMessage(10, false), /10 perguntas/);
+  assert.match(limitReachedMessage(10, false), /plano Profissional/);
+});
+
+test("limitReachedMessage não oferece o Profissional a quem já é Profissional", () => {
+  const msg = limitReachedMessage(100, true);
+  assert.match(msg, /100 perguntas/);
+  assert.doesNotMatch(msg, /plano Profissional/);
+});
+
+test("limitReachedMessage com limite zero não fala em 'usou as 0'", () => {
+  const msg = limitReachedMessage(0, false);
+  assert.doesNotMatch(msg, /usou as 0/);
+  assert.match(msg, /dúvidas frequentes/);
+});
+
+test("restoreTurns encerra resposta interrompida e descarta lixo", () => {
+  assert.deepEqual(restoreTurns(null), []);
+  assert.deepEqual(restoreTurns("x"), []);
+  const out = restoreTurns([{ role: "user", content: "Oi" }, { role: "system", content: "x" }, { role: "assistant", content: "" }]);
+  assert.equal(out.length, 2);
+  assert.equal(out[1].role, "assistant");
+  assert.ok(out[1].content.length > 0);
+  assert.match(out[1].content, /interrompida/);
 });
 
 test("storageKey separa por usuário", () => {
@@ -65,6 +88,7 @@ test("storageKey separa por usuário", () => {
 });
 
 test("assistantErrorText devolve mensagens amigáveis", () => {
-  for (const k of ["refusal", "max_tokens", "api"] as const) assert.ok(assistantErrorText(k).trim().length > 0);
+  for (const k of ["refusal", "max_tokens", "api", "api_refunded"] as const) assert.ok(assistantErrorText(k).trim().length > 0);
   assert.match(assistantErrorText("api"), /Suporte/);
+  assert.match(assistantErrorText("api_refunded"), /não foi descontada/);
 });

@@ -56,14 +56,32 @@ export function withExcerpts(turns: ChatTurn[], excerpts: LessonExcerpt[]): Chat
   ];
 }
 
-export function limitReachedMessage(limit: number): string {
+export function limitReachedMessage(limit: number, isPaid: boolean): string {
+  if (limit <= 0)
+    return "As perguntas à IA não estão incluídas no seu plano. As dúvidas frequentes continuam liberadas; no plano Profissional você pode perguntar à IA.";
+  if (isPaid)
+    return `Você usou as ${limit} perguntas do mês. O limite renova no início do próximo mês. As dúvidas frequentes continuam liberadas.`;
   return `Você usou as ${limit} perguntas do mês. As dúvidas frequentes continuam liberadas; no plano Profissional o limite é maior.`;
 }
 
-export function assistantErrorText(kind: "refusal" | "max_tokens" | "api"): string {
+export function assistantErrorText(kind: "refusal" | "max_tokens" | "api" | "api_refunded"): string {
   if (kind === "refusal") return "Não posso ajudar com esse assunto. Se precisar, abra um chamado no Suporte.";
   if (kind === "max_tokens") return "\n\n(Resposta cortada. Pergunte de novo de forma mais específica.)";
+  if (kind === "api_refunded")
+    return "Não consegui responder agora. Essa pergunta não foi descontada do seu limite. Tente de novo em instantes ou abra um chamado no Suporte.";
   return "Não consegui responder agora. Tente de novo em instantes ou abra um chamado no Suporte.";
+}
+
+/** Recupera a conversa salva no navegador; uma resposta que ficou vazia (página recarregada no meio) vira aviso. */
+export function restoreTurns(saved: unknown): ChatTurn[] {
+  if (!Array.isArray(saved)) return [];
+  const turns = saved.filter(
+    (t): t is ChatTurn => !!t && (t.role === "user" || t.role === "assistant") && typeof t.content === "string",
+  ).map((t) => ({ role: t.role, content: t.content }));
+  const last = turns[turns.length - 1];
+  if (last && last.role === "assistant" && !last.content.trim())
+    turns[turns.length - 1] = { role: "assistant", content: "(Resposta interrompida. Pergunte de novo.)" };
+  return turns;
 }
 
 export function storageKey(userId: string): string {

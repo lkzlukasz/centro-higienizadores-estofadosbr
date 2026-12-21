@@ -5,7 +5,7 @@ import { ChevronDown, LifeBuoy, Loader2, MessageCircle, Minus, RotateCcw, Send, 
 import { Markdown } from "@/components/courses/markdown";
 import { useSession } from "@/components/session-provider";
 import { createClient } from "@/lib/supabase/client";
-import { MAX_CHARS, MAX_TURNS, storageKey, type ChatTurn } from "@/lib/assistant";
+import { MAX_CHARS, MAX_TURNS, restoreTurns, storageKey, type ChatTurn } from "@/lib/assistant";
 import { cn } from "@/lib/cn";
 
 type Faq = { id: string; question: string; answer: string };
@@ -31,7 +31,7 @@ export function AssistantWidget() {
   useEffect(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(key) ?? "[]");
-      if (Array.isArray(saved)) setTurns(saved.filter((t) => t && (t.role === "user" || t.role === "assistant") && typeof t.content === "string"));
+      setTurns(restoreTurns(saved));
     } catch { /* conversa corrompida: começa do zero */ }
   }, [key]);
   useEffect(() => {

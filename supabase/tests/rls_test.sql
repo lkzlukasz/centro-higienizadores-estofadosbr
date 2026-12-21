@@ -469,6 +469,14 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select pg_temp.check((select count(*) from search_lessons('zigurateria')) >= 1, 'equipe recebe aula paga na busca');
 reset role;
 select pg_temp.check(not has_function_privilege('anon', 'public.consume_ai_question()', 'execute'), 'anon não consome');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.check((refund_ai_question()->>'used')::int = 9, 'falha da IA devolve a pergunta');
+reset role;
+update ai_usage set questions = 0 where user_id = '00000000-0000-0000-0000-0000000000a1';
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.check((refund_ai_question()->>'used')::int = 0, 'devolução não fica negativa');
+reset role;
+select pg_temp.check(not has_function_privilege('anon', 'public.refund_ai_question()', 'execute'), 'anon não devolve');
 select set_config('request.jwt.claim.sub', '', false);
 
 select 'TODOS OS TESTES PASSARAM' as resultado;
