@@ -3,6 +3,7 @@ import { assistantConfigured, createAnthropic, ASSISTANT_MODEL } from "@/lib/ant
 import {
   assistantErrorText, buildSystemPrompt, limitReachedMessage, parseChatBody, withExcerpts, type LessonExcerpt,
 } from "@/lib/assistant";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +33,8 @@ export async function POST(req: NextRequest) {
   const anthropic = await createAnthropic();
   if (!anthropic) return NextResponse.json({ error: "O assistente com IA ainda não está ativo." }, { status: 503 });
 
-  const { data: profile } = await supabase.from("profiles").select("role, plans(slug, name)").eq("id", user.id).single();
+  const { data: profile } = await supabase.from("profiles").select("role, is_active, plans(slug, name)").eq("id", user.id).single();
+  if (profile && profile.is_active === false) return NextResponse.json({ error: "Sua conta está desativada. Fale com o suporte." }, { status: 403 });
   const plan = (Array.isArray(profile?.plans) ? profile?.plans[0] : profile?.plans) as { slug?: string; name?: string } | null | undefined;
   const isStaff = profile?.role === "admin" || profile?.role === "support";
   const isPaid = isStaff || plan?.slug === "profissional";
@@ -50,7 +52,9 @@ export async function POST(req: NextRequest) {
 
   // Sem nenhuma resposta da IA, a pergunta é devolvida ao limite do mês.
   const refund = async () => {
-    const r = await supabase.rpc("refund_ai_question");
+    const admin = createAdminClient();
+    if (!admin) return false;
+    const r = await admin.rpc("refund_ai_question_for", { p_user: user.id });
     if (r.error) console.error("assistente: devolução", r.error.message);
     return !r.error;
   };

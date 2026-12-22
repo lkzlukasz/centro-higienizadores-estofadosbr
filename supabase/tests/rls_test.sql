@@ -469,14 +469,55 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select pg_temp.check((select count(*) from search_lessons('zigurateria')) >= 1, 'equipe recebe aula paga na busca');
 reset role;
 select pg_temp.check(not has_function_privilege('anon', 'public.consume_ai_question()', 'execute'), 'anon não consome');
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select pg_temp.check((refund_ai_question()->>'used')::int = 9, 'falha da IA devolve a pergunta');
+select pg_temp.check(not has_function_privilege('authenticated', 'public.refund_ai_question()', 'execute'), 'aluno não devolve pergunta sozinho');
+select pg_temp.check(not has_function_privilege('authenticated', 'public.refund_ai_question_for(uuid)', 'execute'), 'aluno não usa a devolução do servidor');
+select pg_temp.check(not has_function_privilege('anon', 'public.refund_ai_question_for(uuid)', 'execute'), 'anon não devolve');
+set role service_role;
+select pg_temp.check((refund_ai_question_for('00000000-0000-0000-0000-0000000000a1')->>'used')::int = 9, 'falha da IA devolve a pergunta (servidor)');
 reset role;
 update ai_usage set questions = 0 where user_id = '00000000-0000-0000-0000-0000000000a1';
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select pg_temp.check((refund_ai_question()->>'used')::int = 0, 'devolução não fica negativa');
+set role service_role;
+select pg_temp.check((refund_ai_question_for('00000000-0000-0000-0000-0000000000a1')->>'used')::int = 0, 'devolução não fica negativa');
 reset role;
-select pg_temp.check(not has_function_privilege('anon', 'public.refund_ai_question()', 'execute'), 'anon não devolve');
+
+-- ===== Revisão: data de criação, plano sem configuração, fuso, conta bloqueada e anexos
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+insert into quotes (client_name, created_at) values ('Data forjada', '2000-01-01');
+select pg_temp.check((select created_at::date from quotes where client_name = 'Data forjada') = current_date, 'orçamento ignora data de criação enviada');
+update quotes set created_at = '2000-01-01' where client_name = 'Data forjada';
+select pg_temp.check((select created_at::date from quotes where client_name = 'Data forjada') = current_date, 'data de criação do orçamento não muda');
+insert into services (client_name, service_type, service_date, amount, created_at) values ('Data forjada', 'Sofá', current_date, 10, '2000-01-01');
+select pg_temp.check((select created_at::date from services where client_name = 'Data forjada') = current_date, 'serviço ignora data de criação enviada');
+insert into financial_entries (kind, category, description, amount, created_at) values ('expense', 'combustivel', 'Data forjada', 5, '2000-01-01');
+select pg_temp.check((select created_at::date from financial_entries where description = 'Data forjada') = current_date, 'lançamento ignora data de criação enviada');
+reset role;
+select pg_temp.check(local_month_start() = (date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'), 'mês começa no horário de Brasília');
+delete from plan_features where feature_key = 'limit.ai_questions_per_month' and plan_id = (select plan_id from profiles where id = '00000000-0000-0000-0000-0000000000a1');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.check(feature_limit('limit.ai_questions_per_month') = 0, 'item não configurado no plano vale zero');
+do $$ begin perform consume_ai_question(); raise exception 'deveria bloquear'; exception when others then
+  if sqlerrm not like 'PLAN_LIMIT:%' then raise; end if; end $$;
+select 'ok - item não configurado no plano bloqueia';
+reset role;
+insert into plan_features (plan_id, feature_key, enabled, limit_value)
+  select plan_id, 'limit.ai_questions_per_month', true, 10 from profiles where id = '00000000-0000-0000-0000-0000000000a1';
+insert into plans (slug, name) values ('teste-novo', 'Plano novo de teste');
+select pg_temp.check((select count(*) from plan_features where plan_id = (select id from plans where slug = 'teste-novo'))
+  = (select count(*) from features), 'plano novo nasce com todos os itens configurados');
+select set_config('request.jwt.claim.sub', '', false);
+update profiles set is_active = false where id = '00000000-0000-0000-0000-0000000000a1';
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+do $$ begin perform consume_ai_question(); raise exception 'deveria bloquear'; exception when others then
+  if sqlerrm not like '%desativada%' then raise; end if; end $$;
+select 'ok - conta bloqueada não usa a IA';
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update profiles set is_active = true where id = '00000000-0000-0000-0000-0000000000a1';
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+do $$ begin insert into storage.objects (bucket_id, name) values ('ticket-attachments', '00000000-0000-0000-0000-0000000000a1/x/arquivo.pdf');
+  raise exception 'deveria bloquear'; exception when insufficient_privilege then null; end $$;
+select 'ok - gratuito não envia anexo de chamado';
+reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
 select 'TODOS OS TESTES PASSARAM' as resultado;

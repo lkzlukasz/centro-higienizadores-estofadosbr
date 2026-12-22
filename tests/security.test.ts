@@ -14,3 +14,8 @@ test("bloqueia redirecionamento para outros sites", () => {
     assert.equal(safeRedirectPath(bad as string), "/dashboard", String(bad));
   }
 });
+
+test("safeRedirectPath bloqueia barra invertida vinda do link de login (?next=/%5Cevil.com)", () => {
+  const next = new URLSearchParams("next=/%5Cevil.com").get("next");
+  assert.equal(safeRedirectPath(next), "/dashboard");
+});

@@ -1,4 +1,5 @@
 "use client";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -21,8 +22,7 @@ export function LoginForm() {
     setLoading(true);
     const { error } = await createClient().auth.signInWithPassword({ email: email.trim(), password });
     if (error) { setError(friendlyError(error)); setLoading(false); return; }
-    const next = params.get("next");
-    router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+    router.replace(safeRedirectPath(params.get("next")));
     router.refresh();
   }
 
