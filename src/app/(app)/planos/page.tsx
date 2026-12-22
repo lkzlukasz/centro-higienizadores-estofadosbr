@@ -1,4 +1,5 @@
 "use client";
+import { accessUntilText } from "@/lib/subscription-text";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -112,7 +113,9 @@ function PlansView() {
     const d = await r.json().catch(() => ({}));
     setCanceling(false); setCancelOpen(false);
     if (!r.ok) return toast.error(d.error ?? "Não foi possível cancelar.");
-    toast.success("Assinatura cancelada. Nenhuma nova cobrança será feita.");
+    toast.success(d.periodEnd
+      ? `Assinatura cancelada. Nenhuma nova cobrança será feita e seu plano continua liberado até ${dateBR(d.periodEnd)}.`
+      : "Assinatura cancelada. Nenhuma nova cobrança será feita.");
     load(); router.refresh();
   }
   const groups = (["module", "feature", "limit"] as const).map((k) => ({ kind: k, items: features.filter((f) => f.kind === k) })).filter((g) => g.items.length);
@@ -130,7 +133,9 @@ function PlansView() {
             {isStaff && <Badge tone="blue">Equipe: acesso total, independente do plano</Badge>}
             {gatewaySub && <>
               {gatewaySub.status === "past_due" && <Badge tone="red">Pagamento pendente: atualize o cartão</Badge>}
-              {online.provider === "mercadopago"
+              {gatewaySub.canceled_at
+                ? <Badge tone="amber">{accessUntilText(gatewaySub.current_period_end)}</Badge>
+                : online.provider === "mercadopago"
                 ? <Button variant="secondary" onClick={() => setCancelOpen(true)}>Cancelar assinatura</Button>
                 : <Button variant="secondary" loading={redirecting === "portal"} onClick={() => goTo("/api/assinatura/portal", {}, "portal")}><CreditCard className="size-4" />Gerenciar assinatura</Button>}
             </>}
@@ -214,7 +219,7 @@ function PlansView() {
                 {subs.map((s) => (
                   <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                     <span className="font-medium text-navy-900">{s.plans?.name ?? "Plano"}</span>
-                    <span className="text-slate-500">desde {dateBR(s.started_at)}{s.current_period_end && ` · até ${dateBR(s.current_period_end)}`}{s.canceled_at && ` · encerrada em ${dateBR(s.canceled_at)}`}</span>
+                    <span className="text-slate-500">desde {dateBR(s.started_at)}{s.current_period_end && ` · até ${dateBR(s.current_period_end)}`}{s.canceled_at && (s.status === "active" ? ` · cancelada em ${dateBR(s.canceled_at)}` : ` · encerrada em ${dateBR(s.canceled_at)}`)}</span>
                     <Badge tone={SUB_STATUS[s.status]?.tone ?? "slate"}>{SUB_STATUS[s.status]?.label ?? s.status}</Badge>
                   </li>
                 ))}
@@ -238,7 +243,7 @@ function PlansView() {
 
       <ConfirmDialog open={cancelOpen} onClose={() => setCancelOpen(false)} onConfirm={cancelMp} loading={canceling} danger
         title="Cancelar assinatura" confirmLabel="Cancelar assinatura"
-        message="A cobrança mensal é interrompida e sua conta volta para o plano gratuito agora. Seus orçamentos, serviços e lançamentos continuam salvos." />
+        message={`A cobrança mensal é interrompida e você continua com o plano até ${gatewaySub?.current_period_end ? dateBR(gatewaySub.current_period_end) : "o fim do período já pago"}. Depois disso, a conta volta para o plano gratuito. Seus orçamentos, serviços e lançamentos continuam salvos.`} />
 
       <Modal open={!!requesting} onClose={() => setRequesting(null)} title={`Assinar o plano ${requesting?.name ?? ""}`}
         footer={<><Button variant="secondary" onClick={() => setRequesting(null)}>Cancelar</Button><Button onClick={request} loading={sending}>Enviar pedido</Button></>}>

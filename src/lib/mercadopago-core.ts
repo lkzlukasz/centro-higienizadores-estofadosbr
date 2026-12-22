@@ -39,3 +39,11 @@ export function verifyMpSignature(opts: { signature: string | null; requestId: s
   const a = Buffer.from(expected, "hex"), b = Buffer.from(v1, "hex");
   return a.length === b.length && timingSafeEqual(a, b);
 }
+
+/** Já existe um checkout pendente no Mercado Pago: reaproveita o link, avisa que já está ativo ou descarta. */
+export function pendingCheckoutAction(o: { mpStatus: string; samePlan: boolean; initPoint: string | undefined }): "reuse" | "cancel" | "already_active" | "discard" {
+  if (o.mpStatus === "authorized") return "already_active";
+  if (o.mpStatus !== "pending") return "discard";
+  return o.samePlan && o.initPoint ? "reuse" : "cancel";
+}
+

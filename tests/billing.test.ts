@@ -50,7 +50,8 @@ test("aviso da Stripe só é aceito com assinatura válida", () => {
 });
 
 import { createHmac } from "node:crypto";
-import { mapMpStatus, parseExternalRef, verifyMpSignature } from "../src/lib/mercadopago-core";
+import { mapMpStatus, parseExternalRef, pendingCheckoutAction, verifyMpSignature } from "../src/lib/mercadopago-core";
+import { accessUntilText } from "../src/lib/subscription-text";
 
 test("status do Mercado Pago vira status interno", () => {
   assert.equal(mapMpStatus("authorized"), "active");
@@ -82,4 +83,17 @@ test("aviso do Mercado Pago só é aceito com assinatura válida", () => {
   assert.equal(ok({ signature: `ts=${ts},v1=zz` }), false, "assinatura malformada");
   assert.equal(ok({ nowMs: now + 3600_000 }), false, "aviso antigo (replay)");
   assert.equal(ok({ secret: "" }), false, "sem segredo configurado");
+});
+
+test("pendingCheckoutAction reaproveita o link pendente em vez de criar outra assinatura", () => {
+  assert.equal(pendingCheckoutAction({ mpStatus: "pending", samePlan: true, initPoint: "https://mp/x" }), "reuse");
+  assert.equal(pendingCheckoutAction({ mpStatus: "pending", samePlan: false, initPoint: "https://mp/x" }), "cancel");
+  assert.equal(pendingCheckoutAction({ mpStatus: "pending", samePlan: true, initPoint: undefined }), "cancel");
+  assert.equal(pendingCheckoutAction({ mpStatus: "authorized", samePlan: true, initPoint: "https://mp/x" }), "already_active");
+  assert.equal(pendingCheckoutAction({ mpStatus: "cancelled", samePlan: true, initPoint: "https://mp/x" }), "discard");
+});
+
+test("accessUntilText descreve o fim do acesso de uma assinatura cancelada", () => {
+  assert.equal(accessUntilText("2027-01-15T12:00:00Z"), "Cancelada · acesso até 15/01/2027");
+  assert.equal(accessUntilText(null), "Cancelada · acesso até o fim do período pago");
 });

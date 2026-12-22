@@ -23,5 +23,5 @@ export interface Preapproval {
   next_payment_date?: string | null; init_point?: string;
 }
 
-export { mapMpStatus, verifyMpSignature, parseExternalRef } from "@/lib/mercadopago-core";
+export { mapMpStatus, parseExternalRef, pendingCheckoutAction, verifyMpSignature } from "@/lib/mercadopago-core";
 export type { SubscriptionStatus };

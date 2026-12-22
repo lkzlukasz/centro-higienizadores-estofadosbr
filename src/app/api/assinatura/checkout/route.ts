@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { recurringFor, toCents } from "@/lib/billing";
-import { mp, type Preapproval } from "@/lib/mercadopago";
+import { mp, pendingCheckoutAction, type Preapproval } from "@/lib/mercadopago";
+import { syncPreapproval } from "@/lib/mercadopago-sync";
 import { paymentSettings } from "@/lib/payments";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -25,14 +26,42 @@ export async function POST(req: NextRequest) {
   const cents = toCents(plan.price), recurring = recurringFor(plan.billing_period);
   if (!cents || !recurring) return fail("Este plano ainda não tem preço mensal, trimestral ou anual definido.");
 
-  const { data: open } = await admin.from("subscriptions").select("id").eq("user_id", user.id).eq("source", "gateway")
+  const { data: open } = await admin.from("subscriptions").select("id, canceled_at, current_period_end").eq("user_id", user.id).eq("source", "gateway")
     .in("status", ["active", "trialing", "past_due"]).limit(1);
-  if (open?.length) return fail("Você já tem uma assinatura ativa. Use “Gerenciar assinatura” para alterá-la.", 409);
+  if (open?.length) {
+    const o = open[0];
+    return fail(o.canceled_at
+      ? `Sua assinatura foi cancelada e continua liberada até ${o.current_period_end ? new Date(o.current_period_end).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "o fim do período pago"}. Você poderá assinar de novo depois dessa data.`
+      : "Você já tem uma assinatura ativa. Use “Gerenciar assinatura” para alterá-la.", 409);
+  }
 
   const { data: profile } = await admin.from("profiles").select("full_name, email").eq("id", user.id).single();
   const origin = req.nextUrl.origin;
 
   if (provider === "mercadopago") {
+    // Checkout pendente anterior: reaproveita o mesmo link (evita duas assinaturas e cobrança em dobro).
+    const { data: pendings } = await admin.from("subscriptions").select("plan_id, provider_subscription_id, provider_customer_id")
+      .eq("user_id", user.id).eq("provider", "mercadopago").eq("status", "pending").order("created_at", { ascending: false });
+    for (const p of pendings ?? []) {
+      if (!p.provider_subscription_id) continue;
+      try {
+        const prev = await mp<Preapproval>(`/preapproval/${encodeURIComponent(p.provider_subscription_id)}`);
+        const action = pendingCheckoutAction({ mpStatus: prev.status, samePlan: p.plan_id === plan.id, initPoint: prev.init_point });
+        if (action === "already_active") {
+          await syncPreapproval(admin, prev.id, user.id);
+          return fail("Seu pagamento anterior já foi aprovado. Atualize a página para ver o plano liberado.", 409);
+        }
+        if (action === "reuse") return NextResponse.json({ url: prev.init_point });
+        if (action === "cancel") await mp<Preapproval>(`/preapproval/${encodeURIComponent(prev.id)}`, { method: "PUT", body: { status: "cancelled" } });
+        await admin.rpc("apply_gateway_subscription", {
+          p_provider: "mercadopago", p_user: user.id, p_plan: p.plan_id, p_customer: p.provider_customer_id,
+          p_subscription: prev.id, p_status: "canceled", p_period_end: null, p_canceled_at: new Date().toISOString(),
+        });
+      } catch (e) {
+        console.error("mercadopago checkout: pendente anterior", e);
+        return fail("Não foi possível conferir um pagamento anterior no Mercado Pago. Tente de novo em instantes.", 502);
+      }
+    }
     const email = typeof body?.payerEmail === "string" && /^\S+@\S+\.\S+$/.test(body.payerEmail.trim()) ? body.payerEmail.trim() : (profile?.email ?? user.email);
     try {
       const pre = await mp<Preapproval>("/preapproval", { method: "POST", body: {

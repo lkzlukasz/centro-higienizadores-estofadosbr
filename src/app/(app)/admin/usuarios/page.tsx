@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Search, ShieldCheck, UserCog, Users } from "
 import { useSession } from "@/components/session-provider";
 import { Button } from "@/components/ui/button";
 import { Badge, EmptyState, PageHeader } from "@/components/ui/misc";
-import { Modal } from "@/components/ui/modal";
+import { ConfirmDialog, Modal } from "@/components/ui/modal";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/errors";
 import { dateBR, dateTimeBR } from "@/lib/format";
@@ -96,6 +96,7 @@ function UserModal({ user, plans, isAdmin, isSelf, onClose, onChanged }: { user:
   const [plan, setPlan] = useState(user.plan_id ?? "");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirmBilling, setConfirmBilling] = useState(false);
   const [stats, setStats] = useState<{ quotes: number; services: number; lessons: number } | null>(null);
 
   const loadSubs = useCallback(async () => {
@@ -123,6 +124,16 @@ function UserModal({ user, plans, isAdmin, isSelf, onClose, onChanged }: { user:
     setBusy(null);
     if (error) return toast.error(friendlyError(error));
     toast.success("Plano alterado."); setNotes(""); refresh();
+  }
+  const paidSub = subs.find((s) => s.source === "gateway" && s.provider === "mercadopago" && !s.canceled_at && ["active", "trialing", "past_due", "pending"].includes(s.status));
+  async function cancelBilling() {
+    setBusy("billing");
+    const r = await fetch("/api/admin/assinatura/cancelar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: u.id }) });
+    const d = await r.json().catch(() => ({}));
+    setBusy(null); setConfirmBilling(false);
+    if (!r.ok) return toast.error(d.error ?? "Não foi possível cancelar a cobrança.");
+    toast.success(d.periodEnd ? `Cobrança cancelada. O plano continua liberado até ${dateBR(d.periodEnd)}.` : "Cobrança cancelada.");
+    refresh();
   }
   async function update(change: Partial<Profile>, msg: string, key: string) {
     setBusy(key);
@@ -152,8 +163,16 @@ function UserModal({ user, plans, isAdmin, isSelf, onClose, onChanged }: { user:
               <input className="input flex-1" placeholder="Observação (ex.: pagamento via Pix em 12/2026)" value={notes} onChange={(e) => setNotes(e.target.value)} />
               <Button onClick={changePlan} loading={busy === "plan"} disabled={plan === u.plan_id}>Aplicar</Button>
             </div>
-            <p className="text-xs text-slate-500">A liberação manual fica registrada no histórico. Quando o gateway de pagamento for configurado, as assinaturas pagas serão registradas automaticamente.</p>
+            <p className="text-xs text-slate-500">A liberação manual fica registrada no histórico. Assinaturas pagas pelo Mercado Pago são registradas automaticamente.</p>
+            {paidSub && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                <span>Este usuário paga pelo <b>Mercado Pago</b>. Para trocar o plano, cancele a cobrança primeiro (o acesso segue até o fim do período pago).</span>
+                <Button variant="danger" loading={busy === "billing"} onClick={() => setConfirmBilling(true)}>Cancelar cobrança</Button>
+              </div>)}
           </section>)}
+        <ConfirmDialog open={confirmBilling} onClose={() => setConfirmBilling(false)} onConfirm={cancelBilling} loading={busy === "billing"} danger
+          title="Cancelar cobrança no Mercado Pago" confirmLabel="Cancelar cobrança"
+          message="A assinatura deste usuário é cancelada no Mercado Pago e nenhuma nova cobrança será feita. O plano continua liberado até o fim do período já pago." />
 
         {isAdmin && (
           <section className="grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-2">
