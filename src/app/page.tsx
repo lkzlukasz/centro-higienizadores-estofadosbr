@@ -73,7 +73,7 @@ export default async function Home() {
               O seu negócio de higienização <span className="text-brand-400">organizado no celular</span>.
             </h1>
             <p className="mt-6 text-lg leading-relaxed text-navy-100/85">
-              Orçamentos, clientes, agenda e financeiro num lugar só. Você foca no serviço e a Trix Tech faz as contas.
+              Orçamentos, clientes, agenda e financeiro num lugar só. Você foca no serviço e a Trix Pro faz as contas.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link href="/cadastro" className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3.5 font-semibold text-white shadow-xl shadow-brand-500/30 transition hover:bg-brand-600">
@@ -195,7 +195,7 @@ export default async function Home() {
       <footer className="border-t border-slate-200 py-10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-5 text-sm text-slate-500 sm:flex-row sm:px-8">
           <Logo />
-          <p>© {new Date().getFullYear()} Trix Tech · Gestão para higienizadores de estofados</p>
+          <p>© {new Date().getFullYear()} Trix Tech · Trix Pro, gestão para higienizadores de estofados</p>
         </div>
       </footer>
     </div>

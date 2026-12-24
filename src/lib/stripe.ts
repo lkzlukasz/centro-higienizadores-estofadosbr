@@ -8,6 +8,6 @@ export const STRIPE_WEBHOOK_SECRET = (process.env.STRIPE_WEBHOOK_SECRET ?? "").t
 let client: Stripe | null = null;
 export function getStripe(): Stripe | null {
   if (!SECRET) return null;
-  client ??= new Stripe(SECRET, { appInfo: { name: "Trix Tech" } });
+  client ??= new Stripe(SECRET, { appInfo: { name: "Trix Pro" } });
   return client;
 }

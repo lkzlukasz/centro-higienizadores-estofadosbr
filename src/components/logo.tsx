@@ -1,7 +1,7 @@
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 
-/** Símbolo da marca Trix Tech. */
+/** Símbolo da marca Trix Pro. */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" className={cn("size-10", className)} aria-hidden>
@@ -25,7 +25,7 @@ export function Logo({ dark = false, compact = false }: { dark?: boolean; compac
       {!compact && (
         <div className="leading-tight">
           <p className={cn("font-display text-lg font-extrabold tracking-tight", dark ? "text-white" : "text-navy-900")}>
-            Trix <span className="text-brand-500">Tech</span>
+            Trix <span className="text-brand-500">Pro</span>
           </p>
           <p className={cn("text-[11px] font-medium", dark ? "text-navy-100/70" : "text-slate-500")}>{BRAND.tagline.toLowerCase()}</p>
         </div>
