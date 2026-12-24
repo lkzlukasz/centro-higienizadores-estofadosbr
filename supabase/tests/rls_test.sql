@@ -550,4 +550,25 @@ select 'ok - gratuito não envia anexo de chamado';
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- ===== Área do prestador: escolhida uma vez, travada no banco (equipe pode trocar)
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}') || '{"service_area":"beleza"}' where id = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.check((select raw_user_meta_data->>'service_area' from auth.users where id = '00000000-0000-0000-0000-00000000000b') = 'beleza', 'prestador escolhe a área a primeira vez');
+do $$ begin
+  update auth.users set raw_user_meta_data = raw_user_meta_data || '{"service_area":"carro"}' where id = '00000000-0000-0000-0000-00000000000b';
+  raise exception 'FALHOU: prestador trocou de área';
+exception when others then if sqlerrm not like '%AREA_LOCKED%' then raise; end if; end $$;
+select 'ok - prestador não troca de área depois de escolher';
+do $$ begin
+  update auth.users set raw_user_meta_data = raw_user_meta_data - 'service_area' where id = '00000000-0000-0000-0000-00000000000b';
+  raise exception 'FALHOU: prestador apagou a área';
+exception when others then if sqlerrm not like '%AREA_LOCKED%' then raise; end if; end $$;
+select 'ok - prestador não apaga a área';
+update auth.users set raw_user_meta_data = raw_user_meta_data || '{"full_name":"Outro nome"}' where id = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.check((select raw_user_meta_data->>'service_area' from auth.users where id = '00000000-0000-0000-0000-00000000000b') = 'beleza', 'outras mudanças na conta continuam funcionando');
+update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}') || '{"service_area":"casa"}' where id = '00000000-0000-0000-0000-00000000000a';
+update auth.users set raw_user_meta_data = raw_user_meta_data || '{"service_area":"saude"}' where id = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.check((select raw_user_meta_data->>'service_area' from auth.users where id = '00000000-0000-0000-0000-00000000000a') = 'saude', 'equipe pode trocar de área');
+
 select 'TODOS OS TESTES PASSARAM' as resultado;

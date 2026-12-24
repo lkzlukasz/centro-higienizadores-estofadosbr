@@ -22,7 +22,7 @@ export function AreaPicker({ current, isStaff, firstName }: { current: AreaId | 
     setSaving(true);
     const { error } = await createClient().auth.updateUser({ data: { service_area: picked } });
     setSaving(false); setConfirm(false);
-    if (error) return toast.error("Não foi possível salvar a sua área. Tente de novo.");
+    if (error) return toast.error(/AREA_LOCKED/.test(error.message) ? "Sua área já foi escolhida e não pode ser trocada. Fale com o suporte." : "Não foi possível salvar a sua área. Tente de novo.");
     toast.success(`Pronto! Sua área é ${areaById(picked).name}.`);
     router.replace("/dashboard");
     router.refresh();
