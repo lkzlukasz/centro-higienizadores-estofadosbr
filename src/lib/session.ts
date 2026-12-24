@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { parseArea } from "@/lib/areas";
 import type { Plan, PlanFeature, Profile, Session } from "@/lib/types";
 
 /** Carrega usuário, perfil, plano e recursos (uma vez por requisição). */
@@ -25,7 +26,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
   for (const f of (feats ?? []) as PlanFeature[]) {
     features[f.feature_key] = staff ? { enabled: true, limit: null } : { enabled: f.enabled, limit: f.enabled ? f.limit_value : 0 };
   }
-  return { profile, plan: plan ?? null, features, flags: flagRow?.value ?? {} };
+  return { profile, plan: plan ?? null, features, flags: flagRow?.value ?? {}, area: parseArea(user.user_metadata?.service_area) };
 });
 
 export async function requireSession() {

@@ -16,10 +16,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               Orçamentos, agenda e financeiro do seu negócio, no celular.
             </h2>
             <p className="mt-4 text-navy-100/80">
-              Monte orçamentos em minutos, marque o serviço na agenda e veja o dinheiro entrar no caixa. E ainda leva o curso completo de bônus.
+              Para quem presta serviço em casa, carro, beleza, saúde e bem-estar: monte orçamentos em minutos, marque na agenda e veja o dinheiro entrar no caixa.
             </p>
           </div>
-          <p className="text-xs text-navy-100/50">© {new Date().getFullYear()} Trix Tech · Trix Pro, gestão para higienizadores de estofados</p>
+          <p className="text-xs text-navy-100/50">© {new Date().getFullYear()} Trix Tech · Trix Pro, gestão para prestadores de serviço</p>
         </div>
       </div>
       <div className="flex items-center justify-center px-5 py-10 sm:px-10">

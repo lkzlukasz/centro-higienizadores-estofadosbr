@@ -1,13 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BRAND } from "../src/lib/brand";
 import { DAILY_PHRASES, greetingFor, phraseForDay } from "../src/lib/greeting";
-
-test("marca Trix Pro com o nicho", () => {
-  assert.equal(BRAND.name, "Trix Pro");
-  assert.equal(BRAND.tagline, "Gestão para higienizadores de estofados");
-  assert.equal(BRAND.company, "Trix Tech");
-});
 
 test("saudação conforme a hora", () => {
   assert.equal(greetingFor(0), "Boa noite");

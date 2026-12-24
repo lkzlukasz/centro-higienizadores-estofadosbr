@@ -3,7 +3,9 @@ import Link from "next/link";
 import {
   ArrowRight, BarChart3, Calculator, CalendarDays, CheckCircle2, Gift, Headphones, PlayCircle, Star, Users, Wallet, Wrench,
 } from "lucide-react";
+import { AreaIcon } from "@/components/areas/area-icon";
 import { Logo, Seal } from "@/components/logo";
+import { AREAS } from "@/lib/areas";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 
@@ -70,10 +72,10 @@ export default async function Home() {
           <div className="max-w-2xl animate-fade-in">
             <Seal />
             <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] text-white sm:text-5xl lg:text-6xl">
-              O seu negócio de higienização <span className="text-brand-400">organizado no celular</span>.
+              O seu negócio de serviços <span className="text-brand-400">organizado no celular</span>.
             </h1>
             <p className="mt-6 text-lg leading-relaxed text-navy-100/85">
-              Orçamentos, clientes, agenda e financeiro num lugar só. Você foca no serviço e a Trix Pro faz as contas.
+              Para quem presta serviço em casa, carro, beleza, saúde e bem-estar. Orçamentos, clientes, agenda e financeiro num lugar só: você foca no serviço e o Trix Pro faz as contas.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link href="/cadastro" className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3.5 font-semibold text-white shadow-xl shadow-brand-500/30 transition hover:bg-brand-600">
@@ -84,7 +86,7 @@ export default async function Home() {
               </a>
             </div>
             <ul className="mt-10 grid gap-3 text-sm text-navy-100/80 sm:grid-cols-3">
-              {["Orçamento em PDF e WhatsApp", "Agenda e financeiro conectados", "Curso completo de bônus"].map((t) => (
+              {["Orçamento em PDF e WhatsApp", "Agenda e financeiro conectados", "5 áreas de serviço"].map((t) => (
                 <li key={t} className="flex items-center gap-2"><CheckCircle2 className="size-4 text-brand-400" />{t}</li>
               ))}
             </ul>
@@ -92,11 +94,30 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* Áreas */}
+      <section id="areas" className="mx-auto max-w-7xl scroll-mt-6 px-5 pt-20 sm:px-8 lg:pt-28">
+        <div className="max-w-2xl">
+          <p className="text-sm font-bold uppercase tracking-widest text-brand-600">Escolha a sua área</p>
+          <h2 className="mt-3 text-3xl font-extrabold text-navy-900 sm:text-4xl">Um painel feito para o seu tipo de serviço</h2>
+          <p className="mt-4 text-slate-600">No primeiro acesso você escolhe a sua área, e o app ganha a cor e as ferramentas dela.</p>
+        </div>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {AREAS.map((a) => (
+            <div key={a.id} className="rounded-2xl border border-slate-200 p-5" style={{ background: a.colors[50] }}>
+              <span className="grid size-11 place-items-center rounded-xl text-white" style={{ background: a.colors[500] }}><AreaIcon area={a.id} className="size-5" /></span>
+              <h3 className="mt-4 font-bold text-navy-900">{a.name}</h3>
+              <p className="mt-1 text-sm text-slate-600">{a.examples}</p>
+              {a.hasCourse && <p className="mt-3 text-xs font-bold uppercase tracking-wide" style={{ color: a.colors[600] }}>+ curso de bônus</p>}
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Tools */}
       <section id="ferramentas" className="mx-auto max-w-7xl scroll-mt-6 px-5 py-20 sm:px-8 lg:py-28">
         <div className="max-w-2xl">
           <p className="text-sm font-bold uppercase tracking-widest text-brand-600">Gestão completa</p>
-          <h2 className="mt-3 text-3xl font-extrabold text-navy-900 sm:text-4xl">Tudo o que o higienizador precisa para administrar o negócio</h2>
+          <h2 className="mt-3 text-3xl font-extrabold text-navy-900 sm:text-4xl">Tudo o que o prestador precisa para administrar o negócio</h2>
           <p className="mt-4 text-slate-600">Sem planilha, sem caderno e sem conta de cabeça: cada ferramenta conversa com a outra.</p>
         </div>
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -131,11 +152,11 @@ export default async function Home() {
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="grid items-end gap-6 lg:grid-cols-2">
             <div>
-              <p className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-brand-600"><Gift className="size-4" /> Bônus</p>
+              <p className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-brand-600"><Gift className="size-4" /> Bônus da área Casa</p>
               <h2 className="mt-3 text-3xl font-extrabold text-navy-900 sm:text-4xl">Curso Profissional de higienização de estofados e gestão de negócios</h2>
             </div>
             <p className="text-slate-600 lg:pb-1">
-              Além das ferramentas, você leva um curso com sete módulos, exemplos em reais e exercícios para a sua empresa.
+              Quem trabalha com higienização de estofados leva também um curso com sete módulos, exemplos em reais e exercícios para a sua empresa.
               As primeiras aulas ficam abertas no plano gratuito; o curso completo vem no plano Profissional.
             </p>
           </div>
@@ -180,6 +201,18 @@ export default async function Home() {
         </section>
       )}
 
+      {/* Clientes: em breve */}
+      <section className="mx-auto max-w-7xl px-5 pt-20 sm:px-8">
+        <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-dashed border-slate-300 p-8 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-widest text-brand-600">Em breve</p>
+            <h2 className="mt-2 text-2xl font-extrabold text-navy-900">Para clientes: encontre profissionais avaliados</h2>
+            <p className="mt-2 max-w-2xl text-slate-600">Um painel para o cliente ver os serviços de cada área, conhecer os profissionais e as avaliações deles.</p>
+          </div>
+          <span className="rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-600">Em desenvolvimento</span>
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8">
         <div className="relative overflow-hidden rounded-3xl bg-navy-900 px-8 py-14 text-center sm:px-16">
@@ -195,7 +228,7 @@ export default async function Home() {
       <footer className="border-t border-slate-200 py-10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-5 text-sm text-slate-500 sm:flex-row sm:px-8">
           <Logo />
-          <p>© {new Date().getFullYear()} Trix Tech · Trix Pro, gestão para higienizadores de estofados</p>
+          <p>© {new Date().getFullYear()} Trix Tech · Trix Pro, gestão para prestadores de serviço</p>
         </div>
       </footer>
     </div>

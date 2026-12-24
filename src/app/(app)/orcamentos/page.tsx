@@ -13,7 +13,7 @@ import { QUOTE_STATUS } from "@/lib/quote-calc";
 interface Row { id: string; number: number; client_name: string; quote_date: string; total: number; status: string; created_at: string }
 
 export default function QuotesPage() {
-  const { limit } = useSession();
+  const { limit, area } = useSession();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +38,9 @@ export default function QuotesPage() {
     <>
       <PageHeader title="Calculadora de orçamentos" description="Monte orçamentos com sua tabela de preços, gere PDF e envie pelo WhatsApp."
         actions={<Link href="/orcamentos/novo"><Button><Plus className="size-4" />Novo orçamento</Button></Link>} />
+      {area && area !== "casa" && (
+        <div className="mb-4"><Alert tone="blue">A tabela de preços pronta da sua área chega em breve. Por enquanto, monte o orçamento com o botão <b>Item livre</b>, descrevendo o serviço e o valor.</Alert></div>
+      )}
       {max !== null && (
         <div className="mb-4"><Alert tone={usedThisMonth >= max ? "amber" : "blue"}>
           Você usou <b>{usedThisMonth} de {max}</b> orçamentos deste mês no seu plano.{usedThisMonth >= max && <> <Link href="/planos" className="font-semibold underline">Ver planos</Link></>}

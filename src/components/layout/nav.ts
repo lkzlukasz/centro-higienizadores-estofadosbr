@@ -3,7 +3,12 @@ import {
   UserCircle, Wallet, Wrench, type LucideIcon,
 } from "lucide-react";
 
-export interface NavItem { href: string; label: string; icon: LucideIcon; feature?: string; flag?: string; group?: string; badge?: string }
+import type { AreaId } from "@/lib/areas";
+
+export interface NavItem { href: string; label: string; icon: LucideIcon; feature?: string; flag?: string; group?: string; badge?: string; areas?: AreaId[] }
+
+/** Páginas que só existem na área Casa (higienização). */
+export const CASA_ONLY_PATHS = ["/cursos", "/mentorias", "/produtos"];
 
 export const NAV: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, feature: "module.dashboard", group: "Gestão" },
@@ -12,9 +17,9 @@ export const NAV: NavItem[] = [
   { href: "/agenda", label: "Agenda", icon: CalendarDays, feature: "module.services", group: "Gestão" },
   { href: "/servicos", label: "Serviços realizados", icon: Wrench, feature: "module.services", group: "Gestão" },
   { href: "/financeiro", label: "Gestão financeira", icon: Wallet, feature: "module.finance", group: "Gestão" },
-  { href: "/cursos", label: "Curso", icon: BookOpen, feature: "module.courses", group: "Bônus e apoio", badge: "Bônus" },
-  { href: "/mentorias", label: "Mentorias", icon: GraduationCap, feature: "module.mentorships", flag: "mentorships_enabled", group: "Bônus e apoio" },
-  { href: "/produtos", label: "Produtos e equipamentos", icon: Package, feature: "module.products", flag: "products_enabled", group: "Bônus e apoio" },
+  { href: "/cursos", label: "Curso", icon: BookOpen, feature: "module.courses", group: "Bônus e apoio", badge: "Bônus", areas: ["casa"] },
+  { href: "/mentorias", label: "Mentorias", icon: GraduationCap, feature: "module.mentorships", flag: "mentorships_enabled", group: "Bônus e apoio", areas: ["casa"] },
+  { href: "/produtos", label: "Produtos e equipamentos", icon: Package, feature: "module.products", flag: "products_enabled", group: "Bônus e apoio", areas: ["casa"] },
   { href: "/avaliacoes", label: "Avaliações", icon: Star, feature: "module.reviews", flag: "reviews_enabled", group: "Bônus e apoio" },
   { href: "/suporte", label: "Central de suporte", icon: LifeBuoy, feature: "module.support", group: "Bônus e apoio" },
   { href: "/conta", label: "Minha conta", icon: UserCircle, group: "Conta" },

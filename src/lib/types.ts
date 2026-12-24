@@ -1,3 +1,4 @@
+import type { AreaId } from "@/lib/areas";
 export type Role = "admin" | "support" | "user";
 
 export interface Profile {
@@ -53,4 +54,6 @@ export interface Session {
   features: Record<string, { enabled: boolean; limit: number | null }>;
   /** Funcionalidades ligadas/desligadas pelo administrador (app_settings.feature_flags). */
   flags: Record<string, boolean>;
+  /** Área de atuação escolhida no primeiro acesso (null: ainda não escolheu). */
+  area: AreaId | null;
 }

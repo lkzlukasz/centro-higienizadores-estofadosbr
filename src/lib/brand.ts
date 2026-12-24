@@ -2,5 +2,5 @@
 export const BRAND = {
   name: "Trix Pro",
   company: "Trix Tech",
-  tagline: "Gestão para higienizadores de estofados",
+  tagline: "Gestão para prestadores de serviço",
 } as const;

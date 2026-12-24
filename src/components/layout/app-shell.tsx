@@ -10,15 +10,19 @@ import { storageKey } from "@/lib/assistant";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 import { BrandGreeting } from "./brand-greeting";
-import { ADMIN_NAV, NAV, type NavItem } from "./nav";
+import { AreaIcon } from "@/components/areas/area-icon";
+import { areaById, areaStyle, showsForArea } from "@/lib/areas";
+import { ADMIN_NAV, CASA_ONLY_PATHS, NAV, type NavItem } from "./nav";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const { area, isStaff } = useSession();
   useEffect(() => setOpen(false), [pathname]);
+  const blocked = !isStaff && area !== null && area !== "casa" && CASA_ONLY_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
   return (
-    <div className="min-h-dvh lg:pl-72">
+    <div className="min-h-dvh lg:pl-72" style={areaStyle(area) as React.CSSProperties | undefined}>
       {/* Sidebar */}
       <aside className={cn(
         "fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-navy-900 text-navy-100 transition-transform duration-200 lg:translate-x-0",
@@ -29,6 +33,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <X className="size-5" />
           </button>
         </div>
+        <AreaChip />
         <SidebarNav />
         <SidebarFooter />
       </aside>
@@ -43,7 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <span className="w-10" />
       </header>
 
-      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10"><BrandGreeting />{children}</main>
+      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10"><BrandGreeting />{blocked ? <NotInArea /> : children}</main>
       <AssistantWidget />
     </div>
   );
@@ -51,8 +56,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
 function SidebarNav() {
   const pathname = usePathname();
-  const { has, isStaff, flag } = useSession();
-  const items: NavItem[] = (isStaff ? [...NAV, ADMIN_NAV] : NAV).filter((i) => !i.flag || flag(i.flag) || isStaff);
+  const { has, isStaff, flag, area } = useSession();
+  const items: NavItem[] = (isStaff ? [...NAV, ADMIN_NAV] : NAV)
+    .filter((i) => !i.flag || flag(i.flag) || isStaff)
+    .filter((i) => isStaff || showsForArea(i.areas, area));
   return (
     <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
       {items.map((item, i) => {
@@ -119,3 +126,31 @@ function activeHref(items: NavItem[], pathname: string): string | undefined {
     .filter((h) => pathname === h || pathname.startsWith(h + "/"))
     .sort((a, b) => b.length - a.length)[0];
 }
+
+/** Área do prestador, com a cor dela, no topo do menu. */
+function AreaChip() {
+  const { area, isStaff } = useSession();
+  if (!area && !isStaff) return null;
+  const a = area ? areaById(area) : null;
+  return (
+    <div className="mx-3 mt-4 flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5">
+      <span className="grid size-8 place-items-center rounded-lg bg-brand-500 text-white">{a ? <AreaIcon area={a.id} className="size-4" /> : "·"}</span>
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-navy-100/50">Área {a ? a.name : "· equipe"}</p>
+        <p className="truncate text-xs font-medium text-white">{a ? a.tagline : "Sem área: vendo tudo"}</p>
+      </div>
+      {isStaff && <Link href="/escolher-area" className="text-xs font-semibold text-brand-400 hover:underline">Trocar</Link>}
+    </div>
+  );
+}
+
+function NotInArea() {
+  return (
+    <div className="card p-8 text-center">
+      <h1 className="text-xl font-bold text-navy-900">Disponível só na área Casa</h1>
+      <p className="mt-2 text-slate-600">Curso, mentorias e produtos são da área de higienização. As ferramentas de gestão estão no menu ao lado.</p>
+      <Link href="/dashboard" className="mt-5 inline-block rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-600">Ir para o painel</Link>
+    </div>
+  );
+}
+
