@@ -6,20 +6,20 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
       <div className="relative hidden overflow-hidden bg-navy-900 lg:block">
-        <Image src="/images/modulo-1.jpg" alt="Profissional higienizando sofá com extratora" fill priority className="object-cover opacity-35" sizes="50vw" />
+        <Image src="/images/hero-higienizacao.jpg" alt="Profissional higienizando sofá com extratora" fill priority className="object-cover opacity-35" sizes="50vw" />
         <div className="absolute inset-0 bg-gradient-to-t from-navy-950 via-navy-900/70 to-navy-900/30" />
         <div className="relative flex h-full flex-col justify-between p-12">
           <Link href="/"><Logo dark /></Link>
           <div className="max-w-lg">
             <Seal />
             <h2 className="mt-5 text-4xl font-extrabold leading-tight text-white">
-              Aprenda a profissão, organize seu negócio e cresça com segurança.
+              Orçamentos, agenda e financeiro do seu negócio, no celular.
             </h2>
             <p className="mt-4 text-navy-100/80">
-              Cursos, calculadora de orçamentos, gestão financeira e suporte em um só lugar.
+              Monte orçamentos em minutos, marque o serviço na agenda e veja o dinheiro entrar no caixa. E ainda leva o curso completo de bônus.
             </p>
           </div>
-          <p className="text-xs text-navy-100/50">© {new Date().getFullYear()} Centro Profissional de Formação de Higienizadores de Estofados</p>
+          <p className="text-xs text-navy-100/50">© {new Date().getFullYear()} Trix Pro · Gestão para higienizadores de estofados</p>
         </div>
       </div>
       <div className="flex items-center justify-center px-5 py-10 sm:px-10">

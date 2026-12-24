@@ -7,8 +7,8 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", weight: ["600", "700", "800"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Centro Profissional de Formação de Higienizadores de Estofados", template: "%s | Centro Profissional" },
-  description: "A maior escola e centro de apoio online para profissionais de higienização de estofados: cursos, gestão financeira, orçamentos e suporte.",
+  title: { default: "Trix Pro · Gestão para higienizadores de estofados", template: "%s | Trix Pro" },
+  description: "Trix Pro: orçamentos, agenda, clientes e financeiro para higienizadores de estofados, com o curso completo de bônus.",
 };
 
 export const viewport: Viewport = { themeColor: "#0a1a33" };

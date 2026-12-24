@@ -29,7 +29,7 @@ export function LoginForm() {
   return (
     <>
       <h1 className="text-3xl font-extrabold text-navy-900">Bem-vindo de volta</h1>
-      <p className="mt-2 text-sm text-slate-500">Entre para acessar seus cursos e ferramentas.</p>
+      <p className="mt-2 text-sm text-slate-500">Entre para acessar seus orçamentos, agenda e financeiro.</p>
       <form onSubmit={onSubmit} className="mt-8 space-y-4">
         {error && <Alert>{error}</Alert>}
         {params.get("confirmado") && <Alert tone="green">E-mail confirmado! Agora é só entrar.</Alert>}

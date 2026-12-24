@@ -9,6 +9,7 @@ import { useSession } from "@/components/session-provider";
 import { storageKey } from "@/lib/assistant";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
+import { BrandGreeting } from "./brand-greeting";
 import { ADMIN_NAV, NAV, type NavItem } from "./nav";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -42,7 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <span className="w-10" />
       </header>
 
-      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10"><BrandGreeting />{children}</main>
       <AssistantWidget />
     </div>
   );
@@ -54,12 +55,15 @@ function SidebarNav() {
   const items: NavItem[] = (isStaff ? [...NAV, ADMIN_NAV] : NAV).filter((i) => !i.flag || flag(i.flag) || isStaff);
   return (
     <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
-      {items.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(item.href + "/");
+      {items.map((item, i) => {
+        const heading = item.group && item.group !== items[i - 1]?.group ? item.group : null;
+        const active = activeHref(items, pathname) === item.href;
         const locked = item.feature ? !has(item.feature) : false;
         const Icon = item.icon;
         return (
-          <Link key={item.href} href={item.href}
+          <div key={item.href}>
+          {heading && <p className={cn("px-3 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.16em] text-navy-100/40", i > 0 && "mt-4")}>{heading}</p>}
+          <Link href={item.href}
             className={cn(
               "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
               active ? "bg-white/10 text-white" : "text-navy-100/75 hover:bg-white/5 hover:text-white",
@@ -69,8 +73,10 @@ function SidebarNav() {
               <Icon className="size-[17px]" />
             </span>
             <span className="flex-1 truncate">{item.label}</span>
+            {item.badge && <span className="rounded-full bg-brand-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-400">{item.badge}</span>}
             {locked && <Lock className="size-3.5 text-navy-100/50" />}
           </Link>
+          </div>
         );
       })}
     </nav>
@@ -105,4 +111,11 @@ function SidebarFooter() {
       </div>
     </div>
   );
+}
+
+/** Item do menu mais específico que corresponde ao endereço atual. */
+function activeHref(items: NavItem[], pathname: string): string | undefined {
+  return items.map((i) => i.href)
+    .filter((h) => pathname === h || pathname.startsWith(h + "/"))
+    .sort((a, b) => b.length - a.length)[0];
 }

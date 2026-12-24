@@ -1,6 +1,7 @@
+import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 
-/** Marca tipográfica: selo "CP" + nome oficial + selo "Vivendo de Higienização". */
+/** Símbolo da marca Trix Pro. */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" className={cn("size-10", className)} aria-hidden>
@@ -9,10 +10,10 @@ export function LogoMark({ className }: { className?: string }) {
       </defs>
       <rect x="2" y="2" width="44" height="44" rx="12" fill="#0a1a33" />
       <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="11.25" fill="none" stroke="url(#lg-o)" strokeOpacity=".7" strokeWidth="1.5" />
-      <path d="M14 29.5c0-6.4 4.4-11 10.4-11 2.7 0 4.9.9 6.6 2.5" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M11 33h26" stroke="url(#lg-o)" strokeWidth="3.2" strokeLinecap="round" />
-      <circle cx="34.5" cy="17" r="2.4" fill="url(#lg-o)" />
-      <circle cx="29.5" cy="13.5" r="1.4" fill="#fb8f3c" fillOpacity=".75" />
+      <path d="M14 15.5h20M24 15.5V34" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" />
+      <path d="M13 34h8" stroke="url(#lg-o)" strokeWidth="3.6" strokeLinecap="round" />
+      <circle cx="34.5" cy="31" r="2.6" fill="url(#lg-o)" />
+      <circle cx="30" cy="26" r="1.5" fill="#fb8f3c" fillOpacity=".75" />
     </svg>
   );
 }
@@ -23,22 +24,20 @@ export function Logo({ dark = false, compact = false }: { dark?: boolean; compac
       <LogoMark className="size-10 shrink-0" />
       {!compact && (
         <div className="leading-tight">
-          <p className={cn("font-display text-[13px] font-extrabold uppercase tracking-wide", dark ? "text-white" : "text-navy-900")}>
-            Centro Profissional
+          <p className={cn("font-display text-lg font-extrabold tracking-tight", dark ? "text-white" : "text-navy-900")}>
+            Trix <span className="text-brand-500">Pro</span>
           </p>
-          <p className={cn("text-[10.5px] font-medium", dark ? "text-navy-100/70" : "text-slate-500")}>
-            de Formação de Higienizadores de Estofados
-          </p>
+          <p className={cn("text-[11px] font-medium", dark ? "text-navy-100/70" : "text-slate-500")}>{BRAND.tagline.toLowerCase()}</p>
         </div>
       )}
     </div>
   );
 }
 
-export function Seal({ className }: { className?: string }) {
+export function Seal({ className, children = "Orçamento, agenda e caixa no mesmo lugar" }: { className?: string; children?: React.ReactNode }) {
   return (
     <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-brand-400/40 bg-brand-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-400", className)}>
-      ★ Vivendo de Higienização
+      ★ {children}
     </span>
   );
 }

@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     const email = typeof body?.payerEmail === "string" && /^\S+@\S+\.\S+$/.test(body.payerEmail.trim()) ? body.payerEmail.trim() : (profile?.email ?? user.email);
     try {
       const pre = await mp<Preapproval>("/preapproval", { method: "POST", body: {
-        reason: `Plano ${plan.name} · Centro Profissional de Higienizadores`,
+        reason: `Plano ${plan.name} · Trix Pro`,
         external_reference: `${user.id}:${plan.id}`,
         payer_email: email,
         auto_recurring: { frequency: recurring.interval === "year" ? 12 : recurring.interval_count, frequency_type: "months", transaction_amount: cents / 100, currency_id: "BRL" },
