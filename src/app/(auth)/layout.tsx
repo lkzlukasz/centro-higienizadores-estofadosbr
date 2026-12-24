@@ -19,7 +19,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               Monte orçamentos em minutos, marque o serviço na agenda e veja o dinheiro entrar no caixa. E ainda leva o curso completo de bônus.
             </p>
           </div>
-          <p className="text-xs text-navy-100/50">© {new Date().getFullYear()} Trix Pro · Gestão para higienizadores de estofados</p>
+          <p className="text-xs text-navy-100/50">© {new Date().getFullYear()} Trix Tech · Gestão para higienizadores de estofados</p>
         </div>
       </div>
       <div className="flex items-center justify-center px-5 py-10 sm:px-10">

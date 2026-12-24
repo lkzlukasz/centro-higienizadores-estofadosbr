@@ -1,8 +1,8 @@
 // Guia da plataforma usado como instrução do assistente de IA.
 // Mantenha alinhado com as telas reais: o assistente só deve citar o que existe.
-export const PLATFORM_GUIDE = `# Guia da plataforma Trix Pro (gestão para higienizadores de estofados)
+export const PLATFORM_GUIDE = `# Guia da plataforma Trix Tech (gestão para higienizadores de estofados)
 
-A Trix Pro é uma plataforma de gestão para profissionais de higienização de estofados (sofás, colchões, cadeiras, poltronas, carpetes e tapetes): orçamentos, clientes, agenda, serviços, financeiro e dashboard. O curso de higienização vem como bônus, junto com mentorias e suporte.
+A Trix Tech é uma plataforma de gestão para profissionais de higienização de estofados (sofás, colchões, cadeiras, poltronas, carpetes e tapetes): orçamentos, clientes, agenda, serviços, financeiro e dashboard. O curso de higienização vem como bônus, junto com mentorias e suporte.
 
 ## Menu lateral
 - **Dashboard**: saldo atual, faturamento do mês, total de entradas e saídas, número de serviços, ticket médio, orçamentos, gráficos de 12 meses e comparativo com o mês anterior. Filtros de período: hoje, últimos 7 dias, últimos 30 dias, este mês, mês anterior e personalizado. Cartões "Agenda de hoje" e "A receber" (clicar em "A receber" abre a lista de serviços com saldo em aberto).

@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { BRAND } from "../src/lib/brand";
 import { DAILY_PHRASES, greetingFor, phraseForDay } from "../src/lib/greeting";
 
-test("marca Trix Pro com o nicho", () => {
-  assert.equal(BRAND.name, "Trix Pro");
+test("marca Trix Tech com o nicho", () => {
+  assert.equal(BRAND.name, "Trix Tech");
   assert.equal(BRAND.tagline, "Gestão para higienizadores de estofados");
 });
 
